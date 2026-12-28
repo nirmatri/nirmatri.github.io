@@ -1,8 +1,8 @@
 // what drives by: small cars, scooters, people on racing bikes. They keep their distance and nobody drives through anybody
-import { who, Body, Thing, folk, near, seen, puff, blob, ground, yaw, qm, qc, qv, qa, len, nor, sub, sum, dot, cross, lerp } from './people.js?v=25';
+import { who, Body, Thing, folk, near, seen, puff, blob, ground, yaw, qm, qc, qv, qa, len, nor, sub, sum, dot, cross, lerp } from './people.js?v=26';
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), smooth = (a, b, v) => ease(clamp((v - a) / (b - a), 0, 1)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
 // ---------------------------------------------------------------- the road goes round in a circle, NEAR metres from the houses to the left, AWAY metres the other way. Four streets lead out of it
-import { at, local, psi, wrap, gap, L, STREETS } from './ring.js?v=25';
+import { at, local, psi, wrap, gap, L, STREETS } from './ring.js?v=26';
 export const NEAR = 7.95, AWAY = 10.75, ROADY = -.14, STEP = .5;
 export function road(go, d = NEAR) { const [x, z] = at(-go, d), a = psi(-go), dx = -Math.cos(a), dz = Math.sin(a); return { x, z, a: Math.atan2(dx, dz), dx, dz }; }       // go: metres along the lane next to the houses, to the left
 export const along = (x, z) => -local(x, z)[0];
@@ -27,14 +27,18 @@ function discs(c) { const n = c.L > 5 ? 4 : c.L > 2.5 ? 3 : 2, r = ahead(c, 0), 
 let ON = [];                                                                 // people who are on the road just now
 export function gapAhead(c, most = 17) {
   let g = 1e9, v = 0; const me = ahead(c, 0), F = c.L / 2, N_ = []; for (const o of cars) if (o !== c && o.D && !o.gone_ && Math.hypot(o.cx - me.x, o.cz - me.z) < most + 9) N_.push(o); if (!c.own) for (const o of ON) if (Math.hypot(o.cx - me.x, o.cz - me.z) < most + 3) N_.push(o); if (!N_.length) return [g, v];
-  for (let k = F; k < F + most; k += .6) { const p = ahead(c, k); for (const o of N_) { const w = wide(c) + wide(o) * .92 + .12; for (const q of o.D) if ((q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 < w * w) { if (Math.hypot(q[0] - me.x, q[1] - me.z) < F * .6) continue; const e = Math.max(0, o.dx * p.dx + o.dz * p.dz); return [Math.max(0, k - F - wide(o) * .75), o.v * e]; } } }
+  for (let k = F; k < F + most; k += .6) { const p = ahead(c, k); for (const o of N_) { const w = wide(c) + wide(o) * .92 + .12; if (o.wish && k - F < c.v * c.v / 6 + .6) continue; for (const q of o.D) if ((q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 < w * w) { if (Math.hypot(q[0] - me.x, q[1] - me.z) < F * .6) continue; const e = Math.max(0, o.dx * p.dx + o.dz * p.dz); return [Math.max(0, k - F - wide(o) * .75), o.v * e]; } } }
   return [g, v];
 }
 export const clear = (lane, go, back, front) => !cars.some(o => { if (o.gone_ || o.cx === undefined) return false; const [s, d] = local(o.cx, o.cz), e = gap(s, wrap(-go)); return e > -front - o.L / 2 && e < back + o.L / 2 && Math.abs(d - NEAR) < 2.1; });       // room to pull out into the lane next to the houses?
 // ---- the corners: whoever crosses somebody else's way waits for a gap, and for the people on the crossing
 const soon = (S, lane, a, b, T) => cars.some(o => { if (o.gone_ || o.cx === undefined || o.hold_ === S) return false; const [s, d] = local(o.cx, o.cz); if (Math.abs(d - (lane ? AWAY : NEAR)) > 1.5) return false; const e = gap(S.s, s), t = Math.max(1.2, o.v); return lane ? e > -a - t * T && e < b : e < a + t * T && e > -b; });
+const roomy = (c, q) => {                                                     // nobody turns before there is room for him behind the corner: the crossing stays free
+  const me = ahead(c, 0), far = q.end + c.L + 1.3 - c.go, N_ = cars.filter(o => o !== c && o.D && !o.gone_ && (o.still || o.v < 2.2) && Math.hypot(o.cx - me.x, o.cz - me.z) < far + 6); if (!N_.length) return true;
+  for (let k = c.L / 2; k < far; k += .7) { const p = ahead(c, k); for (const o of N_) { const w = wide(c) + wide(o) * .92; for (const d of o.D) if ((d[0] - p.x) ** 2 + (d[1] - p.z) ** 2 < w * w) return false; } } return true;
+};
 function may(c, q) {
-  const S = q.S; if (S.lock && S.lock !== c && !S.lock.gone_) return false; if (S.feet > 0) return false;
+  const S = q.S; if (S.lock && S.lock !== c && !S.lock.gone_) return false; if (S.feet > 0 || !roomy(c, q)) return false;
   if (q.kind === 'outR') return !soon(S, 0, 3, 7, 2.5); if (q.kind === 'outL') return !soon(S, 0, 3, 5, 3.4) && !soon(S, 1, 4, 9, 3); if (q.kind === 'inL') return !soon(S, 0, 3, 4, 3.6); return true;
 }
 function follow(c, dt) {
@@ -42,7 +46,7 @@ function follow(c, dt) {
   // somebody is turning across: those who can still stop let him finish
   for (const S of STREETS) { const o = S.lock; if (!o || o === c || o.gone_ || !o.free || !o.way?.stops[o.nx] || o.way.stops[o.nx].kind === 'inR') continue; const [s, e] = local(c.cx, c.cz); if (Math.abs(e - (c.lane ? AWAY : NEAR)) > 1.8) continue; const h = (c.lane ? gap(s, S.s) : gap(S.s, s)) - S.w / 2 - 1.2 - c.L / 2; if (o.way.stops[o.nx].kind !== 'outL' && c.lane) continue; if (h > -.5 && h < 26 && h > c.v * c.v / 7 - .6 && h < g) { g = Math.max(0, h) + .8; v = 0; } }
   c.jam = c.v < .1 && g < .06 ? (c.jam || 0) + dt : Math.max(0, (c.jam || 0) - dt * (c.jam > 5 ? .4 : 3)); if (c.jam > 5 && (c.hold_ || !c.way.stops[c.nx])) { g = 9; v = 2; }
-  const v0 = Math.min(c.v0, c.way.V[clamp(Math.round(c.go / STEP), 0, c.way.V.length - 1)]), S = s0 + Math.max(0, c.v * 1.05 + c.v * (c.v - v) / (2 * Math.sqrt(A * B))); const a = A * (1 - (c.v / Math.max(.5, v0)) ** 4 - (g < 200 ? (S / Math.max(.3, g)) ** 2 : 0)); c.acc = clamp(a, -7, A); c.v = Math.max(0, c.v + c.acc * dt); c.go += c.v * dt;
+  const v0 = Math.min(c.v0, c.way.V[clamp(Math.round(c.go / STEP), 0, c.way.V.length - 1)]), S = s0 + Math.max(0, c.v * 1.05 + c.v * (c.v - v) / (2 * Math.sqrt(A * B))); const a = A * (1 - (c.v / Math.max(.5, v0)) ** 4 - (g < 200 ? (S / Math.max(.3, g)) ** 2 : 0)); c.acc = clamp(a, -7, A); c.v = Math.max(0, c.v + c.acc * dt); c.go += c.v * dt; c.rest = c.v < .12 ? (c.rest || 0) + dt : 0;
 }
 const facing = (B, v = [0, 0, 1]) => qv(B.rot, v), COL = [[.78, .72, .56], [.36, .52, .50], [.62, .16, .12], [.84, .82, .76], [.42, .46, .38], [.30, .40, .54], [.80, .56, .22], [.52, .58, .62], [.56, .42, .30]];
 const spot = c => ahead(c, 0);
@@ -79,7 +83,7 @@ let C; const fleet = [], REST = []; const parts_ = c => [c.body, c.f, c.c, ...(c
 const send = (v, lane, A, B, laps, go = 0) => { v.lane = lane; v.way = way(lane, A, B, laps); v.go = go; v.nx = 0; v.free = false; v.hold_ = null; v.side = 0; v.acc = 0; v.gone_ = false; v.enter(); while (v.nx < 2 && v.go - v.L / 2 > v.way.stops[v.nx].end) v.nx++; if (v.men && v.L < 1.8) v.v0 = v.v0_ || rnd(6.4, 8.2); else v.v0 = rnd(6.2, 8.2); v.v = Math.min(v.v0, v.way.V[clamp(Math.round(go / STEP), 0, v.way.V.length - 1)]) * .9; cars.push(v); const r = spot(v); v.a = r.a; discs(v); };
 const gate = S => { const p = S.to(-HID, -16.2); return !cars.some(o => o.cx !== undefined && Math.hypot(o.cx - p[0], o.cz - p[1]) < 11); };
 function step(dt) {
-  ON = []; for (const f of C.feet || []) if (!(f.wide > .8) && ground(f.x, f.z) < -.06) ON.push({ cx: f.x, cz: f.z, D: [[f.x, f.z]], L: .5, hw: .30, v: 0, dx: 0, dz: 0 });
+  ON = []; for (const f of C.feet || []) { if (f.wide > .8 || f.cone) continue; const go = f.path && !f.done, sx = go ? Math.sin(f.y) : 0, sz = go ? Math.cos(f.y) : 0; if (ground(f.x, f.z) < -.06) ON.push({ cx: f.x, cz: f.z, D: go && !f.held ? [[f.x, f.z], [f.x + sx * .8, f.z + sz * .8]] : [[f.x, f.z]], L: .5, hw: .30, v: 0, dx: 0, dz: 0 }); else if (f.since > 5) { const x = f.x + sx * 1.7, z = f.z + sz * 1.7; ON.push({ cx: x, cz: z, D: [[x, z]], L: .5, hw: .30, v: 0, dx: 0, dz: 0, wish: true }); } }          // who has been waiting at the kerb for a while is let across
   for (let i = REST.length - 1; i >= 0; i--) { const r = REST[i]; r.t -= dt; if (r.t > 0) continue; const A = r.A || any(STREETS); if (cars.includes(r.v) || r.v.pal && cars.includes(r.v.pal) || !gate(A)) { r.t = .7; continue; } const B = r.B || any(STREETS), lane = r.lane ?? (Math.random() < .55 ? 0 : 1), laps = r.laps ?? (Math.random() < .25 ? 1 : 0); REST.splice(i, 1); send(r.v, lane, A, B, laps); if (r.v.pal) { r.v.pal.v0_ = r.v.v0; r.v.pal.side_ = -r.v.side * .8; REST.push({ v: r.v.pal, t: .75, A, B, lane, laps }); } }
   for (const c of cars) if (!c.still && (c.own || c.way)) discs(c);
   for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.own) continue; follow(c, dt); if (c.go > c.way.long - .7) { cars.splice(i, 1); c.gone_ = true; if (c.hold_?.lock === c) c.hold_.lock = null; c.v0_ = undefined; for (const o of parts_(c)) o?.show(false); if (!c.tail) REST.push({ v: c, t: rnd(1, 9) }); continue; } const r = spot(c); c.at = [r.x, r.z]; c.pose(dt, seen([r.x, 1, r.z], 2.6)); }
