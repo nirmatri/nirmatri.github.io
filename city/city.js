@@ -6,9 +6,9 @@ const VIEW = 37;              // how wide the lens is, in degrees
 const CLOSEST = 4.5;          // how near you can go, in metres. The farthest is the middle of the circle
 const TURN = 0.95, UP = 0.42;         // how far you can walk round to the side, and look down from above
 import * as T from './three.js';
-import { GL } from './shaders.js?v=27';
-import * as RING from './ring.js?v=27';
-import * as NAV from './nav.js?v=27';
+import { GL } from './shaders.js?v=28';
+import * as RING from './ring.js?v=28';
+import * as NAV from './nav.js?v=28';
 
 const canvas = document.querySelector('#city'), sorry = () => document.body.classList.add('plain');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), PI = Math.PI;
@@ -54,7 +54,7 @@ function stack(n, s, one) {                                              // many
 }
 const TILES = 36, PROPS = 6, NEW = 11, SMALL = phone, tiles = stack(TILES + PROPS + NEW, SMALL ? 512 : 1024), bumps = stack(TILES + NEW, 512, true);          // NEW: the same surfaces, clean
 const two = i => String(i).padStart(2, '0');
-const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=27'), picture('light.webp?v=27', false), picture('light2.webp?v=27', false), picture('wear.webp?v=27', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=27', false), picture('pictures3.webp?v=27', false),
+const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=28'), picture('light.webp?v=28', false), picture('light2.webp?v=28', false), picture('wear.webp?v=28', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=28', false), picture('pictures3.webp?v=28', false),
   ...Array.from({ length: TILES + PROPS + NEW }, (_, i) => picture((SMALL ? 'small/' : 'tex/') + two(i) + '.webp?v=3').then(p => tiles.put(i, p))), ...Array.from({ length: TILES + NEW }, (_, i) => picture('tex/h' + two(i < TILES ? i : i + PROPS) + '.webp?v=3').then(p => bumps.put(i, p)))]);
 tiles.done(); bumps.done();
 const [H, D] = parts(raw), [MW, MH] = H.mask, G = {}; H.groups.forEach(g => { G[g.i] = g; g.m = new T.Matrix4().fromArray(g.M); g.inv = g.m.clone().invert(); });
@@ -277,4 +277,4 @@ function loop(t) { requestAnimationFrame(loop); if (window.STILL) { tp = t; retu
   if (ready && !document.hidden) { if (dt > .0225) slow++; else if (dt < .0178) fast++; if (slow + fast > 90) { if (slow > 14 && ratio > 1.2) { ratio = Math.max(1.2, ratio - .2); again = true; try { sessionStorage.setItem('sharp', ratio); } catch {} } slow = fast = 0; } } }
 window.CITY = { RING, NAV, H, spot, far, every, live, unzip, picture, parts, flat, get, rub, dryers, FZ: FD, FZ0: FZ, MW, MH, clamp, mix, ease, get mode() { return mode; }, get busy() { return !!mode; }, T, R, U, scene, cam, aim, now, place, frame, draw, M, G, H, D, rub, V3, low, VW, KP, K3, touchK, touchK3, fill2, layer, spotAt, wipe, send, wipeEnd() { last = null; LOOK.at = null; }, seen, look, ray, front, wiped, hold, casts, mat, GL, attr, add, touch, wetPatch, LAY, get shut() { return shut; }, get spent() { return spent; }, get clock() { return clock; }, set clock(v) { clock = v; }, get ready() { return ready; }, get grown() { return ready ? 99 : 0; }, unshut() { spent = 0; shut = false; }, whole() { for (const g of LAY) { const [x, y, w, h] = g.r; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = (j * MW + i) * 2; M[k] = 255; M[k + 1] = 0; } touch(x, y, x + w, y + h); } V3.fill(255); low.fill(255); touch2(0, 0, VW, VH); send(); spent = 0; shut = false; last = null; wiped.length = 0; }, fresh() { KP.fill(255); K3.fill(255); touchK(0, 0, MW, MH); touchK3(0, 0, VW, VH); CITY.whole(); LOOK.at = null; for (const g of H.groups) if (g.part) { g.soiled = false; for (const m of g.part) if (m) m.material = townQ; } }, finish() { canvas.style.transition = 'none'; ready = true; done(); send(); } };
 place(now); requestAnimationFrame(t => { tp = t; loop(t); });
-import('./people.js?v=27').then(m => m.start(window.CITY)).catch(e => console.error(e));
+import('./people.js?v=28').then(m => m.start(window.CITY)).catch(e => console.error(e));

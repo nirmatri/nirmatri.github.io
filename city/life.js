@@ -1,7 +1,7 @@
 // the neighbours: in their rooms, on their balconies, at the wine bar, walking past
-import { who, Body, Thing, folk, seen, puff, blob, plant, ground, air, near, stick, yaw, qm, qc, qv, qa, qs, qn, between, basis, len, nor, sub, sum, dot, cross, lerp } from './people.js?v=27';
-import { mend, path as footpath } from './nav.js?v=27';
-import { at, local, psi, lane, pave, inStreet, STREETS, frame, wrap, gap, L } from './ring.js?v=27';
+import { who, Body, Thing, folk, seen, puff, blob, plant, ground, air, near, stick, yaw, qm, qc, qv, qa, qs, qn, between, basis, len, nor, sub, sum, dot, cross, lerp } from './people.js?v=28';
+import { mend, path as footpath } from './nav.js?v=28';
+import { at, local, psi, lane, pave, inStreet, STREETS, frame, wrap, gap, L } from './ring.js?v=28';
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)], smooth = (a, b, v) => ease(clamp((v - a) / (b - a), 0, 1));
 let C, H;
 export const dec = v => { v /= 255; return v * v * 2; };
@@ -92,7 +92,7 @@ class Easel {
   dab(s, a, b) { const g = this.g, X = u => u * 260, Yy = v => (1 - v) * 300, n = Math.max(3, s.w >> 1); g.strokeStyle = s.c; g.lineCap = 'round'; g.globalAlpha = .55; const x0 = mix(s.x0, s.x1, a), y0 = mix(s.y0, s.y1, a), x1 = mix(s.x0, s.x1, b), y1 = mix(s.y0, s.y1, b), dx = x1 - x0, dy = y1 - y0, l = Math.hypot(s.x1 - s.x0, s.y1 - s.y0) || 1, nx = -(s.y1 - s.y0) / l, ny = (s.x1 - s.x0) / l; for (let i = 0; i < n; i++) { const o = ((i + .5) / n - .5) * s.w * .92, w = s.w / n * (1 + .8 * Math.sin(i * 12.9 + s.x0 * 40)); g.lineWidth = Math.max(1, w); g.beginPath(); g.moveTo(X(x0) + nx * o, Yy(y0) - ny * o); g.lineTo(X(x1) + nx * o, Yy(y1) - ny * o); g.stroke(); } g.globalAlpha = 1; }
   step(dt) {                                                                // where the brush should be
     this.T += dt; const s = this.S[this.s]; if (!s) { if (this.T > 9) { this.T = 0; this.s = 0; this.plan(); } return { u: .5, v: .42, d: .34, k: 0, look: 1 }; } const dip = this.s % 4 === 0, D = dip ? 2.0 : .62, L = Math.hypot(s.x1 - s.x0, (s.y1 - s.y0) * 1.15), W = .28 + L * 1.15; if (this.T < D) { const u = this.T / D; if (dip) { const k = smooth(.0, .38, u) * (1 - smooth(.62, 1, u)); return { u: s.x0, v: s.y0, d: .09, dip: u > .10 && u < .72, k, on: 0 }; } return { u: s.x0, v: s.y0, d: .10 - .098 * smooth(.55, 1, u), k: 0 }; }
-    const a = this.a0 || 0, b = Math.min(1, (this.T - D) / W); this.dab(s, a, b); this.a0 = b; this.tx.set(); if (b >= 1) { this.a0 = 0; this.T = 0; this.s++; } return { u: mix(s.x0, s.x1, b), v: mix(s.y0, s.y1, b), d: .002, k: 0, on: 1 };
+    const a = this.a0 || 0, b = Math.min(1, (this.T - D) / W); this.dab(s, a, b); this.a0 = b; if (b >= 1 || this.T - (this.sent || 0) > .05 || this.T < this.sent) { this.sent = this.T; this.tx.set(); } if (b >= 1) { this.a0 = 0; this.T = 0; this.s++; } return { u: mix(s.x0, s.x1, b), v: mix(s.y0, s.y1, b), d: .002, k: 0, on: 1 };
   }
 }
 // ---- feet that stay where they are until they have to step
@@ -277,8 +277,8 @@ function washing(marks) {
   if (!I.length) return; const q = new T.BufferGeometry(); for (const [k, s] of [['p', 3], ['r', 3], ['c', 3], ['e', 3], ['u', 4]]) q.setAttribute(k, new T.BufferAttribute(new Float32Array(A[k]), s)); q.setIndex(new T.BufferAttribute(new Uint32Array(I), 1)); const o = new T.Mesh(q, C.mat(C.GL.clothV, C.GL.clothF, { side: T.DoubleSide })); o.frustumCulled = false; o.matrixAutoUpdate = false; C.scene.add(o);
 }
 export async function start(c) {
-  C = c; H = c.H; C.people.moves = C.people.moves || (await import('./people.js?v=27')).moves(); import('./scenes.js?v=27').then(m => m.start(c)).catch(e => console.error('scenes', e));
-  C = c; H = c.H; const marks = H.marks; const got = f => f.catch(e => console.error('life', e)); C.people.moves = C.people.moves || (await import('./people.js?v=27')).moves();
+  C = c; H = c.H; C.people.moves = C.people.moves || (await import('./people.js?v=28')).moves(); import('./scenes.js?v=28').then(m => m.start(c)).catch(e => console.error('scenes', e));
+  C = c; H = c.H; const marks = H.marks; const got = f => f.catch(e => console.error('life', e)); C.people.moves = C.people.moves || (await import('./people.js?v=28')).moves();
   await Promise.all([...marks.filter(m => m.n.startsWith('who:')).map(m => got(home(m))), ...marks.filter(m => m.n === 'table').map(m => got(table(m))), got(waiter()), ...[.35, .6, .15, .5, .3, .45, .7, .2, .55, .4].map(q => got(stroll(q))), got(stroll(.1, 40)), got(stroll(.6, -120)), got(stroll(.3, 200)),
     got(pair('male_adult_07', 'female_adult_15', [6.98, 1.08], [6.14, .96])), got(party(marks.find(m => m.n === 'party'))), got(bed(marks.find(m => m.n === 'bed'), marks.find(m => m.n === 'who:bed')))]);
   washing(marks); folk.push(traffic); const sm = marks.filter(m => m.n === 'smoke'), st = marks.filter(m => m.n === 'steam'), br = marks.find(m => m.n === 'barber'); folk.push((dt, t) => { for (const [i, m] of sm.entries()) if (Math.random() < dt * 3.2 && Math.sin(t * .1 + i * 1.7) > -.6) puff([m.m[0] + rnd(-.05, .05), m.m[1], m.m[2]], { v: [.05, .5, 0], s: .10, grow: .42, life: 5.5, k: .13, c: .62, drag: .25 }); for (const m of st) if (Math.random() < dt * 5) puff([m.m[0], m.m[1], m.m[2]], { v: [0, .3, .2], s: .05, grow: .2, life: 2, k: .12, c: .9 }); });

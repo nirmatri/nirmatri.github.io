@@ -1,5 +1,5 @@
 // the people of the street: bodies, how they move, how the light falls on them. The painters live in crew.js
-import { at, local, inStreet, kerb, wrap, L as ROUND_, psi } from './ring.js?v=27';
+import { at, local, inStreet, kerb, wrap, L as ROUND_, psi } from './ring.js?v=28';
 let C, T, WHO = {}, PH, PD, MH, MD, TH, TD, PAR, BODY, FING, KIDS, FIST, SOFT, scene, casts, U, GL, H;
 const NB = 52, PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 export const near = (a, b) => { let d = (b - a) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
@@ -8,9 +8,10 @@ export const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[
 export const qc = q => [-q[0], -q[1], -q[2], q[3]];
 export const qv = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, p = 2 * (y * c - z * b), r = 2 * (z * a - x * c), s = 2 * (x * b - y * a); return [a + w * p + y * s - z * r, b + w * r + z * p - x * s, c + w * s + x * r - y * p]; };
 export const qa = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
-export const len = v => Math.hypot(v[0], v[1], v[2]), nor = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], sum = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-export const qn = q => { const l = Math.hypot(...q) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+export const len = v => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), nor = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], sum = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const qn = q => { const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
 export const qs = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return qn([a[0] + (b[0] * s - a[0]) * t, a[1] + (b[1] * s - a[1]) * t, a[2] + (b[2] * s - a[2]) * t, a[3] + (b[3] * s - a[3]) * t]); };
+const toward = (q, j, b, k) => { const x = q[j], y = q[j + 1], z = q[j + 2], w = q[j + 3], s = x * b[0] + y * b[1] + z * b[2] + w * b[3] < 0 ? -1 : 1, X = x + (b[0] * s - x) * k, Y = y + (b[1] * s - y) * k, Z = z + (b[2] * s - z) * k, W = w + (b[3] * s - w) * k, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z + W * W) || 1); q[j] = X * l; q[j + 1] = Y * l; q[j + 2] = Z * l; q[j + 3] = W * l; };      // the same as qs, in place
 export const between = (a, b) => { const d = dot(a, b); if (d > .99999) return [0, 0, 0, 1]; if (d < -.9999) { const p = Math.abs(a[0]) < .8 ? cross(a, [1, 0, 0]) : cross(a, [0, 1, 0]), n = nor(p); return [n[0], n[1], n[2], 0]; } const c = cross(a, b); return qn([c[0], c[1], c[2], 1 + d]); };
 export const basis = (x, y, z) => { const t = x[0] + y[1] + z[2]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; } else if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; q = [s / 4, (x[1] + y[0]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; } else if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; q = [(x[1] + y[0]) / s, s / 4, (y[2] + z[1]) / s, (z[0] - x[2]) / s]; } else { const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; q = [(z[0] + x[2]) / s, (y[2] + z[1]) / s, s / 4, (x[1] - y[0]) / s]; } return qn(q); };
 const mulq = (o, i, a, j, b, k) => { const x = a[j], y = a[j + 1], z = a[j + 2], w = a[j + 3], X = b[k], Y = b[k + 1], Z = b[k + 2], W = b[k + 3]; o[i] = w * X + x * W + y * Z - z * Y; o[i + 1] = w * Y - x * Z + y * W + z * X; o[i + 2] = w * Z + x * Y - y * X + z * W; o[i + 3] = w * W - x * X - y * Y - z * Z; };
@@ -85,8 +86,8 @@ export class Body {
   }
   arm(s, t, pole, hq, stay) { return this.limb(...(s ? [30, 31, 32] : [7, 8, 9]), t, pole, hq, stay); }
   leg(s, t, pole, hq, stay) { return this.limb(...(s ? [48, 49, 50] : [25, 26, 27]), t, pole, hq, stay); }
-  fist(s, k = 1) { const f = s ? 33 : 10, o = s ? 15 : 0; for (let i = 0; i < 15; i++) { const j = (f + i) * 4, a = [...this.q.subarray(j, j + 4)]; this.q.set(qs(a, FIST(this.w.fem, o + i), k), j); } }
-  soft(s, k = 1) { const f = s ? 33 : 10, o = s ? 15 : 0; for (let i = 0; i < 15; i++) { const j = (f + i) * 4, a = [...this.q.subarray(j, j + 4)]; this.q.set(qs(a, SOFT(this.w.fem, o + i), k), j); } }
+  fist(s, k = 1) { const f = s ? 33 : 10, o = s ? 15 : 0; for (let i = 0; i < 15; i++) toward(this.q, (f + i) * 4, FIST(this.w.fem, o + i), k); }
+  soft(s, k = 1) { const f = s ? 33 : 10, o = s ? 15 : 0; for (let i = 0; i < 15; i++) toward(this.q, (f + i) * 4, SOFT(this.w.fem, o + i), k); }
   // close a hand round a stick through point p; the thumb is towards ax
   grip(s, p, ax, { away = null, pole = null, stay = 1, fist = 1, deep = .030 } = {}) {
     const h = this.w.hands[s], S = this.at(s ? 30 : 7), k = this.s, side = qv(this.rot, [s ? -1 : 1, 0, 0]); let f = away || sub(p, sum(sum(S, [0, -.30 * k, 0]), side, .12 * k)); f = nor(sum(f, ax, -dot(f, ax))); const n = cross(f, ax), q = qm(basis(f, ax, n), h.fr), palm = qv(q, h.pn), t = sum(sum(p, f, -h.L * .92 * k), palm, -deep * k);
@@ -158,11 +159,11 @@ export function plant(B, root) { for (const s of [0, 1]) { const f = B.at(s ? 50
 
 export async function start(c) {
   C = c; ({ T, scene, casts, U, GL, H } = c); V1 = new T.Vector3(); ZERO = new T.Vector4(); V2 = new T.Vector3(); Q1 = new T.Quaternion(); VPM = new T.Matrix4();
-  const [a, b, d] = await Promise.all([C.unzip('people.bin?v=4'), C.unzip('moves.bin?v=4'), C.unzip('things.bin?v=27')]); [PH, PD] = C.parts(a); [MH, MD] = C.parts(b); [TH, TD] = C.parts(d); PAR = PH.par; BODY = MH.body; FING = MH.fing;
+  const [a, b, d] = await Promise.all([C.unzip('people.bin?v=4'), C.unzip('moves.bin?v=4'), C.unzip('things.bin?v=28')]); [PH, PD] = C.parts(a); [MH, MD] = C.parts(b); [TH, TD] = C.parts(d); PAR = PH.par; BODY = MH.body; FING = MH.fing;
   KIDS = PAR.map((_, i) => { const o = []; for (let j = i + 1; j < NB; j++) { let p = PAR[j]; while (p > i) p = PAR[p]; if (p === i) o.push(j); } return o; });
   const hand = k => { const d = MD['hand.' + k], o = []; for (let i = 0; i < 30; i++) o.push(qn([d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]])); return o; }, F = { m: hand('mfist'), f: hand('ffist') }, S = { m: hand('msoft'), f: hand('fsoft') }; FIST = (f, i) => (f ? F.f : F.m)[i]; SOFT = (f, i) => (f ? S.f : S.m)[i];
   [AX, AY, AZ] = H.air; SA = AX[1] - AX[0]; AIR = C.D.air; Thing.pic = U.uArt.value; blobG = quads(BN, ['i', 's'], GL.blobV, GL.blobF, 1, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }); puffG = quads(PN, ['i', 'c'], GL.puffV, GL.puffF, 9, {});
-  C.every(all); C.people = { ALL, dig, HURT, LIVE, who, Body, Thing, folk, WHO, TH, puffs }; const life = await import('./life.js?v=27'), cars = await import('./cars.js?v=27'), crew = await import('./crew.js?v=27'); await Promise.all([life.start(C), crew.start(C), cars.start(C)]); C.alive = true;
+  C.every(all); C.people = { ALL, dig, HURT, LIVE, who, Body, Thing, folk, WHO, TH, puffs }; const life = await import('./life.js?v=28'), cars = await import('./cars.js?v=28'), crew = await import('./crew.js?v=28'); await Promise.all([life.start(C), crew.start(C), cars.start(C)]); C.alive = true;
 }
 export { who };
 export const moves = () => MH.clips;
