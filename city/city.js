@@ -6,9 +6,9 @@ const VIEW = 37;              // how wide the lens is, in degrees
 const CLOSEST = 4.5;          // how near you can go, in metres. The farthest is the middle of the circle
 const TURN = 0.95, UP = 0.42;         // how far you can walk round to the side, and look down from above
 import * as T from './three.js';
-import { GL } from './shaders.js?v=28';
-import * as RING from './ring.js?v=28';
-import * as NAV from './nav.js?v=28';
+import { GL } from './shaders.js?v=29';
+import * as RING from './ring.js?v=29';
+import * as NAV from './nav.js?v=29';
 
 const canvas = document.querySelector('#city'), sorry = () => document.body.classList.add('plain');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), PI = Math.PI;
@@ -54,7 +54,7 @@ function stack(n, s, one) {                                              // many
 }
 const TILES = 36, PROPS = 6, NEW = 11, SMALL = phone, tiles = stack(TILES + PROPS + NEW, SMALL ? 512 : 1024), bumps = stack(TILES + NEW, 512, true);          // NEW: the same surfaces, clean
 const two = i => String(i).padStart(2, '0');
-const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=28'), picture('light.webp?v=28', false), picture('light2.webp?v=28', false), picture('wear.webp?v=28', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=28', false), picture('pictures3.webp?v=28', false),
+const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=29'), picture('light.webp?v=29', false), picture('light2.webp?v=29', false), picture('wear.webp?v=29', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=29', false), picture('pictures3.webp?v=29', false),
   ...Array.from({ length: TILES + PROPS + NEW }, (_, i) => picture((SMALL ? 'small/' : 'tex/') + two(i) + '.webp?v=3').then(p => tiles.put(i, p))), ...Array.from({ length: TILES + NEW }, (_, i) => picture('tex/h' + two(i < TILES ? i : i + PROPS) + '.webp?v=3').then(p => bumps.put(i, p)))]);
 tiles.done(); bumps.done();
 const [H, D] = parts(raw), [MW, MH] = H.mask, G = {}; H.groups.forEach(g => { G[g.i] = g; g.m = new T.Matrix4().fromArray(g.M); g.inv = g.m.clone().invert(); });
@@ -172,6 +172,8 @@ function look() {
 }
 // how the front slopes from one spot of its map to the next: SL, across and up. What jumps on one side only is an edge, not a slope
 const SL = [0, 0], falls = (i, d, zk, lim) => { const bend = .25 / zk, one = a => { const l = FD[i - a], r = FD[i + a], e = l ? d - l : 0, f = r ? r - d : 0; return e * f <= 0 || Math.abs(e) > bend || Math.abs(f) > bend ? 0 : Math.abs(e) < Math.abs(f) ? e : f; }; SL[0] = one(1); SL[1] = one(FW); return Math.max(Math.abs(SL[0]), Math.abs(SL[1])) * zk > lim; };
+// a narrow gap between two parts of a house, one or two spots of the map wide: one sees far in, but the picture at half the size does not notice it
+const slit = (i, e) => { const d = FD[i] + e, n = (a, b) => FD[i + a] > d || FD[i + b] > d; return n(FW, 2 * FW) && n(-FW, -2 * FW) || n(1, 2) && n(-1, -2); };
 // has this face a spot of its own on the map, right here or next to it? (the shaders look for it in the same way)
 const ours = (q, x, y, z) => { const i = Math.floor((x - q.lo[0]) * q.mr + q.r[0] - .5), j = Math.floor((y - q.lo[1]) * q.mr + q.r[1] - .5), k = 254 / (q.z[1] - q.z[0]), d = (z - q.z[0]) * k + 1, e = .1 * k; for (let b = -1; b < 3; b++) for (let a = -1; a < 3; a++) { const f = FMIN[((j + b) >> 1) * BW + ((i + a) >> 1)]; if (f && Math.abs(f - d) < e) return true; } return false; };
 const EYE = { r: new T.Vector3(), u: new T.Vector3(), f: new T.Vector3() }, spotAt = (d, i, j, o) => {      // one point of that picture: which wall, where on it
@@ -182,7 +184,7 @@ const seen = (X, Y) => { const L = look(); cam.matrixWorld.extractBasis(EYE.r, E
 const CELL = 2;
 function wipe(X, Y) {
   if (shut) return false;
-  if (rub_(X, Y) !== null) { spent += ERASER * ERASER * .5; last = null; if (spent > ENOUGH(now.z)) shut = true; return true; }
+  const them = rub_(X, Y) !== null;                                         // somebody in front of the wall gets it too, and the wall behind him goes as well: what comes back clean is exactly what was drawn
   const L = look(), by = new Map(), pxm = 2 * Math.tan(cam.fov * PI / 360) / Hh, R2 = ERASER * ERASER, sx = L.w / W, sy = L.h / Hh, ci = X * sx, cj = (Hh - Y) * sy; let any_ = false; cam.matrixWorld.extractBasis(EYE.r, EYE.u, EYE.f); EYE.f.negate();
   const put = (h, i, j, r2) => { h.in = r2 < R2; h.r2 = r2; h.i = i; h.j = j; let b = by.get(h.g); if (!b) by.set(h.g, b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, mx: .06, my: .06, h: [], at: new Map() }); b.x0 = Math.min(b.x0, h.x); b.x1 = Math.max(b.x1, h.x); b.y0 = Math.min(b.y0, h.y); b.y1 = Math.max(b.y1, h.y); for (const o of [b.at.get(i - 1 + j * 1e4), b.at.get(i + (j - 1) * 1e4)]) if (o && Math.abs(o.w - h.w) < 3) { b.mx = Math.max(b.mx, Math.abs(o.x - h.x)); b.my = Math.max(b.my, Math.abs(o.y - h.y)); } b.at.set(i + j * 1e4, h); b.h.push(h); };
   const spots = []; let out = 0, all = 0; for (let j = Math.floor(cj - (ERASER + 3) * sy); j <= cj + (ERASER + 3) * sy; j++) for (let i = Math.floor(ci - (ERASER + 3) * sx); i <= ci + (ERASER + 3) * sx; i++) { const r2 = ((i + .5 - ci) / sx) ** 2 + ((j + .5 - cj) / sy) ** 2; if (r2 > (ERASER + 3) ** 2) continue; const h = spotAt(L.a, i, j); spots.push([i, j, r2, h]); if (r2 < R2) { all++; if (h && h.g & 16 && !airy(G[h.g])) out++; } if (h) put(h, i, j, r2); if (h?.junk && L.c !== L.a) { const q = spotAt(L.c, i, j); if (q) put(q, i, j, r2); } }
@@ -206,11 +208,11 @@ function wipe(X, Y) {
       let d = FD[row + (x >> 1)]; if (!d) continue; const steep = falls(row + (x >> 1), d, zk, lim); d += (x & 1 ? .25 : -.25) * SL[0] + (y & 1 ? .25 : -.25) * SL[1];
       const lx = (x + .5 - ox) / s + q.lo[0], lz = q.z[0] + (d - 1) * zk, W_ = e[3] * lx + e[7] * ly + e[11] * lz + e[15]; if (W_ <= .2) continue; const u = ((e[0] * lx + e[4] * ly + e[8] * lz + e[12]) / W_ * .5 + .5) * W - X, v = (.5 - (e[1] * lx + e[5] * ly + e[9] * lz + e[13]) / W_ * .5) * Hh - Y, r2 = u * u + v * v, wd = Math.max(1.25, 1 / (s * pxm * W_)); if (r2 >= (ERASER + wd) ** 2) continue; if (steep) { const k = Math.max(Math.abs(SL[0]), Math.abs(SL[1])) * zk * .5 / W_, nu = (u + X) / W * 2 - 1, nv = 1 - (v + Y) / Hh * 2; if (Math.sqrt(r2) + k * Math.hypot((e[8] - nu * e[11]) * .5 * W, (e[9] - nv * e[11]) * .5 * Hh) > ERASER) continue; }
       // wd: how big a speck of paint is on the screen. The edge is as soft as that, so that it comes out smooth. Where the front falls away steeply the picture knows better how far the hole goes, see below
-      if (hidden(u, v, W_, pic)) continue;
+      if (hidden(u, v, W_, pic) && !slit(row + (x >> 1), .35 / zk)) continue;
       mark(x, y, clamp((ERASER * .985 - Math.sqrt(r2)) / wd + .5, 0, 1)); } }
     // and what lies behind the front, cell by cell
     { const P2 = VW * VH, bare_ = thick && !b.h.length && !CITY.cloths?.has(g), u0 = Math.max(ox >> 2, (a0 >> 2) - 1), u1 = Math.min((ox + w - 1) >> 2, (a1 >> 2) + 1), v0 = Math.max(oy >> 2, (c0 >> 2) - 1), v1 = Math.min((oy + hh - 1) >> 2, (c1 >> 2) + 1); let hx0 = 1e9, hx1 = -1, hy0 = 1e9, hy1 = -1, cx0 = 1e9, cx1 = -1, cy0 = 1e9, cy1 = -1;
-      const zs = thick ? null : b.h.reduce((a, h) => [Math.min(a[0], h.zr), Math.max(a[1], h.zr)], [1e9, -1e9]), k0 = thick ? 0 : clamp(Math.floor(q.cell(zs[0]) - 1.5), 0, VK - 1), k1 = VK - 1;
+      const zs = thick ? null : b.h.reduce((a, h) => [Math.min(a[0], h.zr), Math.max(a[1], h.zr)], [1e9, -1e9]), k0 = thick ? 0 : clamp(Math.floor(q.cell(zs[0] - .45) - 1.5), 0, VK - 1), k1 = VK - 1;
       for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) { const c = y * 2 * BW + x * 2; if (bare_ && !((JUNK[c] | JUNK[c + 1] | JUNK[c + BW] | JUNK[c + BW + 1]) & 2)) continue; const lx = (x * 4 + 2 - ox) / s + q.lo[0], ly = (y * 4 + 2 - oy) / s + q.lo[1]; for (let k = k0; k <= k1; k++) { const o = k * P2 + y * VW + x; if (!V3[o]) continue; const lz = q.cz[k], W_ = e[3] * lx + e[7] * ly + e[11] * lz + e[15]; if (W_ <= .2) continue; const nu = (e[0] * lx + e[4] * ly + e[8] * lz + e[12]) / W_, nv = (e[1] * lx + e[5] * ly + e[9] * lz + e[13]) / W_, u = (nu * .5 + .5) * W - X, v = (.5 - nv * .5) * Hh - Y, px1 = 2 / s / pxm / W_, h = q.ct[k] * .5 / W_, hu = h * (e[8] - nu * e[11]) * .5 * W, hv = -h * (e[9] - nv * e[11]) * .5 * Hh, hl = Math.sqrt(hu * hu + hv * hv);
         // half a cell, across (px1) and in depth (hl). Where a cell is bigger than the eraser, touching it is enough
         let r; const gap = hl - ERASER * .7; if (gap > 0) { const a = (u * hu + v * hv) / hl, b2 = Math.max(0, u * u + v * v - a * a), c = Math.max(0, Math.abs(a) - gap); r = Math.sqrt(b2 + c * c); } else r = Math.sqrt(u * u + v * v); const f = clamp((ERASER - Math.max(0, r - Math.max(0, px1 * 1.2 - ERASER * .7))) / (Math.max(px1, hl) * 2) + .5, 0, 1); if (f <= 0) continue;
@@ -223,7 +225,7 @@ function wipe(X, Y) {
     if (kx1 >= 0) touchK(kx0, ky0, kx1 + 1, ky1 + 1);
     if (n) { touch(X0, Y0, X1 + 1, Y1 + 1); wiped.push({ g, x0: (X0 - ox) / s + q.lo[0], x1: (X1 + 1 - ox) / s + q.lo[0], y0: (Y0 - oy) / s + q.lo[1], y1: (Y1 + 1 - oy) / s + q.lo[1] }); if (seen_) { let c = 0; for (const h of b.h) if (h.in) c++; spent += Math.min(c / sx / sy, n / 255 / s / s / (pxm * (b.h[0]?.t || 20)) ** 2); } }
   }
-  if (spent > ENOUGH(now.z)) shut = true; return any_;
+  if (spent > ENOUGH(now.z)) shut = true; return any_ || them;
 }
 
 // ---------------------------------------------------------------- hands: wipe on the buildings, look around everywhere else
@@ -277,4 +279,4 @@ function loop(t) { requestAnimationFrame(loop); if (window.STILL) { tp = t; retu
   if (ready && !document.hidden) { if (dt > .0225) slow++; else if (dt < .0178) fast++; if (slow + fast > 90) { if (slow > 14 && ratio > 1.2) { ratio = Math.max(1.2, ratio - .2); again = true; try { sessionStorage.setItem('sharp', ratio); } catch {} } slow = fast = 0; } } }
 window.CITY = { RING, NAV, H, spot, far, every, live, unzip, picture, parts, flat, get, rub, dryers, FZ: FD, FZ0: FZ, MW, MH, clamp, mix, ease, get mode() { return mode; }, get busy() { return !!mode; }, T, R, U, scene, cam, aim, now, place, frame, draw, M, G, H, D, rub, V3, low, VW, KP, K3, touchK, touchK3, fill2, layer, spotAt, wipe, send, wipeEnd() { last = null; LOOK.at = null; }, seen, look, ray, front, wiped, hold, casts, mat, GL, attr, add, touch, wetPatch, LAY, get shut() { return shut; }, get spent() { return spent; }, get clock() { return clock; }, set clock(v) { clock = v; }, get ready() { return ready; }, get grown() { return ready ? 99 : 0; }, unshut() { spent = 0; shut = false; }, whole() { for (const g of LAY) { const [x, y, w, h] = g.r; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = (j * MW + i) * 2; M[k] = 255; M[k + 1] = 0; } touch(x, y, x + w, y + h); } V3.fill(255); low.fill(255); touch2(0, 0, VW, VH); send(); spent = 0; shut = false; last = null; wiped.length = 0; }, fresh() { KP.fill(255); K3.fill(255); touchK(0, 0, MW, MH); touchK3(0, 0, VW, VH); CITY.whole(); LOOK.at = null; for (const g of H.groups) if (g.part) { g.soiled = false; for (const m of g.part) if (m) m.material = townQ; } }, finish() { canvas.style.transition = 'none'; ready = true; done(); send(); } };
 place(now); requestAnimationFrame(t => { tp = t; loop(t); });
-import('./people.js?v=28').then(m => m.start(window.CITY)).catch(e => console.error(e));
+import('./people.js?v=29').then(m => m.start(window.CITY)).catch(e => console.error(e));

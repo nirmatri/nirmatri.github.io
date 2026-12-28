@@ -14,7 +14,7 @@ bool rubs(float g){ g=mod(g,32.); return g<10.5||g>11.5; }
 // how much paint is on the wall here (x), how wet it still is (y), where its edge runs (z)
 // and OB, with the same ragged edge: over .5 it is still the old, dirty street, under .5 somebody has wiped here before: from then on everything is new
 float OB=1.,OW=.03; float old(){ return smoothstep(.5-OW,.5+OW,OB); }
-vec3 paint(vec2 m,vec2 t,float u){ if(t.r>.998&&(u>.998||u<.002)){ OB=u; OW=.03; return vec3(1.,t.g,1.); } vec2 q=m*uMS; float n=texture(uNoise,q*.55).r*.55+texture(uNoise,q*2.3).r*.45, b=t.r+(n-.5)*.75*(1.-abs(t.r*2.-1.)), w=max(fwidth(b),.03); OB=u+(n-.5)*.75*(1.-abs(u*2.-1.)); OW=max(fwidth(OB),.03); return vec3(smoothstep(.5-w,.5+w,b),t.g,b); }
+vec3 paint(vec2 m,vec2 t,float u){ if(t.r>.998&&(u>.998||u<.002)){ OB=u; OW=.03; return vec3(1.,t.g,1.); } vec2 q=m*uMS; float n=texture(uNoise,q*.55).r*.55+texture(uNoise,q*2.3).r*.45, b=t.r+(n-.5)*.75*(1.-abs(t.r*2.-1.)), w=clamp(fwidth(b),.03,.5); OB=u+(n-.5)*.75*(1.-abs(u*2.-1.)); OW=clamp(fwidth(OB),.03,.5); return vec3(smoothstep(.5-w,.5+w,b),t.g,b); }
 vec3 coat(vec2 m){ return paint(m,texture(uMask,m).rg,texture(uKeep,m).r); }
 // the same, for things that lie in depth: behind the front of the wall there is a block of cells
 uniform lowp sampler3D uBack,uKeep3; uniform sampler2D uFront; uniform vec2 uFS; flat in vec4 vGK;          // vGK: small cells near the front of a house, longer ones far behind it
@@ -27,7 +27,7 @@ vec3 coatz(vec2 m,float d,float th){ if(th>0.){ vec2 P=m*uMS*32.,a=dFdx(P),b=dFd
       ivec2 i=ivec2(floor(P-.5)); bool odd=false; for(int k=0;k<4;k++) odd=odd||off((i+ivec2(k&1,k>>1))>>1,P,d,G)>e; if(odd&&own(P,d,G,e,v)) return paint(m,v.xy,v.z); return paint(m,t,u); }
     if((f<0.||g<th)&&own(P,d,G,e,v)) return paint(m,v.xy,v.z); if(f>=0.&&g<th) return coat(m); }
   th=abs(th); vec3 c3=vec3(m,cellz(d/(1.+th*2.857)));      // th below 0: a face that lies edge-on to the map, it always looks at the cells
-  float r=texture(uBack,c3).r,u=texture(uKeep3,c3).r; if(r>.998&&(u>.998||u<.002)){ OB=u; OW=.03; return vec3(1.,0.,1.); } vec2 q=m*uMS+d*.35/th*vec2(.71,.63); float n=texture(uNoise,q*.55).r*.55+texture(uNoise,q*2.3).r*.45, b=r+(n-.5)*.5*(1.-abs(r*2.-1.)), w=max(fwidth(b),.03); OB=u+(n-.5)*.5*(1.-abs(u*2.-1.)); OW=max(fwidth(OB),.03); return vec3(smoothstep(.5-w,.5+w,b),0.,b); }
+  float r=texture(uBack,c3).r,u=texture(uKeep3,c3).r; if(r>.998&&(u>.998||u<.002)){ OB=u; OW=.03; return vec3(1.,0.,1.); } vec2 q=m*uMS+d*.35/th*vec2(.71,.63); float n=texture(uNoise,q*.55).r*.55+texture(uNoise,q*2.3).r*.45, b=r+(n-.5)*.5*(1.-abs(r*2.-1.)), w=clamp(fwidth(b),.03,.5); OB=u+(n-.5)*.5*(1.-abs(u*2.-1.)); OW=clamp(fwidth(OB),.03,.5); return vec3(smoothstep(.5-w,.5+w,b),0.,b); }
 // a room behind an opening: where the line of sight goes through the front (at depth d0 of its map) it shows whether somebody has wiped there
 uniform sampler2D uG; vec2 along(int g,vec2 m,float d,float d0){ vec4 e=vec4(uEye,1.); float a=dot(texelFetch(uG,ivec2(g,3),0),e); return mix(vec2(dot(texelFetch(uG,ivec2(g,0),0),e),dot(texelFetch(uG,ivec2(g,1),0),e)),m,(d0-a)/(d-a)); }      // where on the map the line of sight is when it gets to depth d0
 void through(int g,vec2 m,float d,float d0){ vec4 e=vec4(uEye,1.); float a=dot(texelFetch(uG,ivec2(g,3),0),e),t=clamp((d0-a)/(d-a),0.,1.); coat(mix(vec2(dot(texelFetch(uG,ivec2(g,0),0),e),dot(texelFetch(uG,ivec2(g,1),0),e)),m,t)); }
