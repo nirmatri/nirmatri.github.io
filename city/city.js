@@ -1,14 +1,15 @@
 // cityscape: a street of mixed-up buildings that goes round in a circle, and you stand in the middle. Wipe a bit away with your cursor and painters put it back.
 // ---- numbers to play with
 const ERASER = 18;            // how wide a wipe is, from its middle to its edge, in pixels
-const ENOUGH = z => 15000 + 30000 * z;         // how much you can wipe before the painters have to catch up, in square pixels
+const ENOUGH = z => 15000 + 30000 * z;         // how much you can wipe in one stroke, in square pixels
+const STROKES = 5;
 const VIEW = 37;              // how wide the lens is, in degrees
 const CLOSEST = 4.5;          // how near you can go, in metres. The farthest is the middle of the circle
 const TURN = 0.95, UP = 0.42;         // how far you can walk round to the side, and look down from above
 import * as T from './three.js';
-import { GL } from './shaders.js?v=30';
-import * as RING from './ring.js?v=30';
-import * as NAV from './nav.js?v=30';
+import { GL } from './shaders.js?v=31';
+import * as RING from './ring.js?v=31';
+import * as NAV from './nav.js?v=31';
 
 const canvas = document.querySelector('#city'), sorry = () => document.body.classList.add('plain');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), PI = Math.PI;
@@ -54,7 +55,7 @@ function stack(n, s, one) {                                              // many
 }
 const TILES = 36, PROPS = 6, NEW = 11, SMALL = phone, tiles = stack(TILES + PROPS + NEW, SMALL ? 512 : 1024), bumps = stack(TILES + NEW, 512, true);          // NEW: the same surfaces, clean
 const two = i => String(i).padStart(2, '0');
-const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=30'), picture('light.webp?v=30', false), picture('light2.webp?v=30', false), picture('wear.webp?v=30', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=30', false), picture('pictures3.webp?v=30', false),
+const [raw, light, light2, wear, art, art2, art3] = await Promise.all([unzip('city.bin?v=31'), picture('light.webp?v=31', false), picture('light2.webp?v=31', false), picture('wear.webp?v=31', false), picture('pictures.webp?v=3', false), picture('pictures2.webp?v=31', false), picture('pictures3.webp?v=31', false),
   ...Array.from({ length: TILES + PROPS + NEW }, (_, i) => picture((SMALL ? 'small/' : 'tex/') + two(i) + '.webp?v=3').then(p => tiles.put(i, p))), ...Array.from({ length: TILES + NEW }, (_, i) => picture('tex/h' + two(i < TILES ? i : i + PROPS) + '.webp?v=3').then(p => bumps.put(i, p)))]);
 tiles.done(); bumps.done();
 const [H, D] = parts(raw), [MW, MH] = H.mask, G = {}; H.groups.forEach(g => { G[g.i] = g; g.m = new T.Matrix4().fromArray(g.M); g.inv = g.m.clone().invert(); });
@@ -151,8 +152,8 @@ export function front(g, x, y) { const q = G[g], u = Math.floor(((x - q.lo[0]) *
 function ray(X, Y) { v3.set(X / W * 2 - 1, 1 - Y / Hh * 2, .5).unproject(cam); o3.copy(cam.position); d3.copy(v3).sub(o3).normalize(); }
 LAY = H.groups.filter(g => g.r && g.count); for (const g of LAY) g.bx = new T.Box3(new T.Vector3(...g.box[0]), new T.Vector3(...g.box[1]));
 export const wiped = [];                                                   // everything rubbed out since the painters last looked
-let last = null, spent = 0, shut = false;                                   // shut: you have wiped enough, wait until it is painted again
-let peak = 0, beat = 0; const rest = () => { if (!spent || mode === 'wipe' || wiped.length || ++beat % 15) return; const n = CITY.left?.() ?? 0; if (n > peak) peak = n; if (!n) { spent = peak = 0; shut = false; } else if (n < peak * .3) { spent *= n / peak; peak = n; shut = false; } };      // most of it is painted again: go on
+let last = null, spent = 0, stroke = 0, shut = false; const full = () => spent > ENOUGH(now.z) * STROKES;          // one stroke is only so long. Then lift the button and start the next one, wherever you like, while the painters are at work. Only when a lot is missing you wait for them
+let peak = 0, beat = 0; const rest = () => { if (!spent || wiped.length || ++beat % 15) return; const n = CITY.left?.() ?? 0; if (n > peak) peak = n; if (!n) spent = peak = 0; else if (n < peak) { spent *= n / peak; peak = n; } if (shut && stroke <= ENOUGH(now.z) && !full()) shut = false; };      // every bit that is painted again can be wiped somewhere else
 const rub_ = (X, Y) => {                                                    // somebody walking or driving past, in front of the wall?
   const P = CITY.people; if (!P || !CITY.alive) return null; ray(X, Y); const h = seen(X, Y), pxm = 2 * Math.tan(cam.fov * PI / 360) / Hh; return P.dig([o3.x, o3.y, o3.z], [d3.x, d3.y, d3.z], h ? h.w / Math.max(.2, d3.dot(EYE.f)) + .2 : 95, t => clamp(ERASER * pxm * t, .05, 1.2)); };
 // the wipe is exactly the round spot under the cursor, whatever it lies on: a wall, a roof, a chimney seen from the side, the road far down a street.
@@ -223,9 +224,9 @@ function wipe(X, Y) {
     // what stands edge-on to the picture of this wall, or falls away steeply: a pipe, the side of a bag
     for (const h of b.h) { if (h.edge) continue; const c = (Math.floor((h.y - q.lo[1]) * s + oy) >> 1) * FW + (Math.floor((h.x - q.lo[0]) * s + ox) >> 1); if (!(FD[c] && falls(c, FD[c], zk, lim)) && (!h.side || ours(q, h.x, h.y, h.zr)) || layer(q, h.x, h.y, h.zr)) continue; const r = Math.max(.75, CELL * .72 * pxm * h.t * s), f = clamp((ERASER * .985 - Math.sqrt(h.r2)) / Math.max(1.25, 1 / (s * pxm * h.t)) + .5, 0, 1), cx = (h.x - q.lo[0]) * s + ox, cy = (h.y - q.lo[1]) * s + oy; for (let y = Math.max(oy, Math.floor(cy - r)); y <= Math.min(oy + hh - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(ox, Math.floor(cx - r)); x <= Math.min(ox + w - 1, Math.ceil(cx + r)); x++) if (Math.hypot(x + .5 - cx, y + .5 - cy) <= r) mark(x, y, f); }
     if (kx1 >= 0) touchK(kx0, ky0, kx1 + 1, ky1 + 1);
-    if (n) { touch(X0, Y0, X1 + 1, Y1 + 1); wiped.push({ g, x0: (X0 - ox) / s + q.lo[0], x1: (X1 + 1 - ox) / s + q.lo[0], y0: (Y0 - oy) / s + q.lo[1], y1: (Y1 + 1 - oy) / s + q.lo[1] }); if (seen_) { let c = 0; for (const h of b.h) if (h.in) c++; spent += Math.min(c / sx / sy, n / 255 / s / s / (pxm * (b.h[0]?.t || 20)) ** 2); } }
+    if (n) { touch(X0, Y0, X1 + 1, Y1 + 1); wiped.push({ g, x0: (X0 - ox) / s + q.lo[0], x1: (X1 + 1 - ox) / s + q.lo[0], y0: (Y0 - oy) / s + q.lo[1], y1: (Y1 + 1 - oy) / s + q.lo[1] }); if (seen_) { let c = 0; for (const h of b.h) if (h.in) c++; const k = Math.min(c / sx / sy, n / 255 / s / s / (pxm * (b.h[0]?.t || 20)) ** 2); spent += k; stroke += k; } }
   }
-  if (spent > ENOUGH(now.z)) shut = true; return any_ || them;
+  if (stroke > ENOUGH(now.z) || full()) shut = true; return any_ || them;
 }
 
 // ---------------------------------------------------------------- hands: wipe on the buildings, look around everywhere else
@@ -234,15 +235,18 @@ const at = e => { mx = e.clientX; my = e.clientY; };
 canvas.addEventListener('pointerdown', e => {
   at(e); try { canvas.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptr.size === 2) { const [a, b] = [...ptr.values()]; mode = 'pinch'; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; last = null; return; }
-  if (ptr.size > 2) return; ray(mx, my); if (e.button === 0 && !e.shiftKey && ready && (seen(mx, my) || rub_(mx, my) !== null)) { mode = 'wipe'; last = null; swept = null; sweep(mx, my); } else { mode = 'turn'; turnFrom = [mx, my, aim.yaw, aim.pit]; }
+  if (ptr.size > 2) return; ray(mx, my); if (e.button === 0 && !e.shiftKey && ready && (seen(mx, my) || rub_(mx, my) !== null)) { mode = 'wipe'; last = null; swept = null; stroke = 0; shut = full(); sweep(mx, my); } else { mode = 'turn'; turnFrom = [mx, my, aim.yaw, aim.pit]; }
 });
 let swept = null; const sweep = (x, y) => { const p = swept || [x, y], d = Math.hypot(x - p[0], y - p[1]), n = Math.min(48, Math.max(1, Math.ceil(d / 8))); for (let i = 1; i <= n; i++) wipe(p[0] + (x - p[0]) * i / n, p[1] + (y - p[1]) * i / n); swept = [x, y]; };      // a quick stroke leaves no gaps
 canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && (mode && !e.buttons || mode === 'wipe' && !(e.buttons & 1))) up(e);                 // the button was let go somewhere else: nothing is wiped without holding it down
   if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
   if (mode === 'pinch' && ptr.size >= 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, m = mpp(); draw_in(pinch.d / d); aim.s -= (x - pinch.x) * m; aim.y += (y - pinch.y) * m; pinch = { d, x, y }; hold(aim); return; }
   at(e); if (mode === 'wipe') { for (const c of (e.getCoalescedEvents?.() || []).concat(e)) sweep(c.clientX, c.clientY); } else if (mode === 'turn') { aim.yaw = turnFrom[2] - (mx - turnFrom[0]) / W * 2.1; aim.pit = turnFrom[3] + (my - turnFrom[1]) / Hh * 1.1; hold(aim); }
 });
-const up = e => { ptr.delete(e.pointerId); if (mode === 'pinch' && ptr.size) return; if (mode === 'wipe') LOOK.at = null; mode = ''; last = null; };          // look again before the next stroke: something may have been painted, or taken away canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', e => e.preventDefault());
+const up = e => { ptr.delete(e.pointerId); if (mode === 'pinch' && ptr.size) return; if (mode === 'wipe') LOOK.at = null; mode = ''; last = null; };
+// look again before the next stroke: something may have been painted, or taken away
+canvas.addEventListener('pointerup', up); canvas.addEventListener('lostpointercapture', up); addEventListener('blur', () => { for (const k of [...ptr.keys()]) up({ pointerId: k }); }); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const mpp = () => 2 * Math.tan(cam.fov * PI / 360) * far(aim) / Hh, LOGD = () => { const p = RING.at(aim.s, .8); return Math.log(Math.hypot(RING.CX - p[0], RING.CZ - p[1]) / CLOSEST); };                                                            // metres in a pixel, at the wall
 const draw_in = f => { aim.z = clamp(aim.z + Math.log(f) / LOGD(), 0, 1); };
 function zoom(f, X, Y) { const d0 = far(aim), m = 2 * Math.tan(cam.fov * PI / 360) * d0 / Hh; draw_in(f); const k = 1 - far(aim) / d0; aim.s += (X - W / 2) * m * k; aim.y -= (Y - Hh / 2) * m * k; hold(aim); }
@@ -277,6 +281,6 @@ function warm() {
 function draw() { R.setRenderTarget(shT); R.clear(); casts.children.length && R.render(casts, shC); R.setRenderTarget(null); R.clear(); R.render(scene, cam); }
 function loop(t) { requestAnimationFrame(loop); if (window.STILL) { tp = t; return; } const dt = Math.min(.05, (t - tp) / 1000 || .016); tp = t; if (again) { again = false; size(); } frame(dt); window.sound?.tick(dt);
   if (ready && !document.hidden) { if (dt > .0225) slow++; else if (dt < .0178) fast++; if (slow + fast > 90) { if (slow > 14 && ratio > 1.2) { ratio = Math.max(1.2, ratio - .2); again = true; try { sessionStorage.setItem('sharp', ratio); } catch {} } slow = fast = 0; } } }
-window.CITY = { RING, NAV, H, spot, far, every, live, unzip, picture, parts, flat, get, rub, dryers, FZ: FD, FZ0: FZ, MW, MH, clamp, mix, ease, get mode() { return mode; }, get busy() { return !!mode; }, T, R, U, scene, cam, aim, now, place, frame, draw, M, G, H, D, rub, V3, low, VW, KP, K3, touchK, touchK3, fill2, layer, spotAt, wipe, send, wipeEnd() { last = null; LOOK.at = null; }, seen, look, ray, front, wiped, hold, casts, mat, GL, attr, add, touch, wetPatch, LAY, get shut() { return shut; }, get spent() { return spent; }, get clock() { return clock; }, set clock(v) { clock = v; }, get ready() { return ready; }, get grown() { return ready ? 99 : 0; }, unshut() { spent = 0; shut = false; }, whole() { for (const g of LAY) { const [x, y, w, h] = g.r; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = (j * MW + i) * 2; M[k] = 255; M[k + 1] = 0; } touch(x, y, x + w, y + h); } V3.fill(255); low.fill(255); touch2(0, 0, VW, VH); send(); spent = 0; shut = false; last = null; wiped.length = 0; }, fresh() { KP.fill(255); K3.fill(255); touchK(0, 0, MW, MH); touchK3(0, 0, VW, VH); CITY.whole(); LOOK.at = null; for (const g of H.groups) if (g.part) { g.soiled = false; for (const m of g.part) if (m) m.material = townQ; } }, finish() { canvas.style.transition = 'none'; ready = true; done(); send(); } };
+window.CITY = { RING, NAV, H, spot, far, every, live, unzip, picture, parts, flat, get, rub, dryers, FZ: FD, FZ0: FZ, MW, MH, clamp, mix, ease, get mode() { return mode; }, get busy() { return !!mode; }, T, R, U, scene, cam, aim, now, place, frame, draw, M, G, H, D, rub, V3, low, VW, KP, K3, touchK, touchK3, fill2, layer, spotAt, wipe, send, wipeEnd() { last = null; LOOK.at = null; }, seen, look, ray, front, wiped, hold, casts, mat, GL, attr, add, touch, wetPatch, LAY, get shut() { return shut; }, get spent() { return spent; }, get clock() { return clock; }, set clock(v) { clock = v; }, get ready() { return ready; }, get grown() { return ready ? 99 : 0; }, unshut() { spent = stroke = 0; shut = false; }, whole() { for (const g of LAY) { const [x, y, w, h] = g.r; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = (j * MW + i) * 2; M[k] = 255; M[k + 1] = 0; } touch(x, y, x + w, y + h); } V3.fill(255); low.fill(255); touch2(0, 0, VW, VH); send(); spent = stroke = 0; shut = false; last = null; wiped.length = 0; }, fresh() { KP.fill(255); K3.fill(255); touchK(0, 0, MW, MH); touchK3(0, 0, VW, VH); CITY.whole(); LOOK.at = null; for (const g of H.groups) if (g.part) { g.soiled = false; for (const m of g.part) if (m) m.material = townQ; } }, finish() { canvas.style.transition = 'none'; ready = true; done(); send(); } };
 place(now); requestAnimationFrame(t => { tp = t; loop(t); });
-import('./people.js?v=30').then(m => m.start(window.CITY)).catch(e => console.error(e));
+import('./people.js?v=31').then(m => m.start(window.CITY)).catch(e => console.error(e));
