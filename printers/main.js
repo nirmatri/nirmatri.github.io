@@ -1,8 +1,8 @@
 // printers. a cubicle, thirty printers, one James
-import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=14';
-import { World } from './world.js?v=14';
-import { View, HOME } from './view.js?v=14';
-import { Man } from './man.js?v=14';
+import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=15';
+import { World } from './world.js?v=15';
+import { View, HOME } from './view.js?v=15';
+import { Man } from './man.js?v=15';
 const Q = new URLSearchParams(location.search), cv = document.querySelector('#printers'), page = document.body, test = Q.has('test');
 const W = new World(), S = new View(cv), J = new Man(), live = new Map(); let play = null, paper = null, t0 = 0, now = 0, dirty = true, frames = 0;
 export const app = { W, S, J, live, Q, test, page, cv, touch: () => { S.rev++; }, get now() { return now; } };
