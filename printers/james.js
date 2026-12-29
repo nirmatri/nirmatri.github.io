@@ -1,6 +1,6 @@
 // James: body, clothes, head, hair. The film of him (bones and cloth, simulated once) is played from any point
-import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, kt, clamp, mix, ss } from './gl.js?v=8';
-import { LOOK, AIR, SHADE } from './world.js?v=8';
+import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, kt, clamp, mix, ss } from './gl.js?v=9';
+import { LOOK, AIR, SHADE } from './world.js?v=9';
 export const ID = 60001;
 const BONES = `uniform sampler2D uBones; uniform mat4 uVP, uBody; mat4x3 bone(uvec4 b, vec4 w) { vec4 r0 = vec4(0.), r1 = r0, r2 = r0; for (int i = 0; i < 4; i++) { int k = int(b[i]); r0 += texelFetch(uBones, ivec2(0, k), 0) * w[i]; r1 += texelFetch(uBones, ivec2(1, k), 0) * w[i]; r2 += texelFetch(uBones, ivec2(2, k), 0) * w[i]; } return transpose(mat3x4(r0, r1, r2)); }\n`;
 const OUT = `out vec3 vP; out vec3 vN; out vec2 vU; flat out int vM; out vec3 vC; out float vA;\n`;
@@ -19,7 +19,7 @@ const CLOTH_FS = LOOK + AIR + SHADE + IN + `uniform sampler2D uSkin, uSkin2; uni
 float line(float x, float w) { float d = abs(fract(x + .5) - .5), f = fwidth(x); return clamp((w * .5 - d) / max(f, 1e-5) + .5, 0., 1.) * min(1., w / max(f, 1e-5) + .0); }
 float band(float x, float w) { float f = clamp(fwidth(x), 1e-5, .5), d = abs(fract(x) - .5); return clamp((w * .5 - d) / f + .5, 0., 1.); }
 void main() { vec3 Vd = normalize(uEye - vP), N = normalize(vN); bool back = !gl_FrontFacing; if (dot(N, Vd) < 0.) N = -N; float px = length(fwidth(vP)), near = 1. - smoothstep(.0005, .003, px); vec3 alb = vec3(.5); float rough = .9, spec = .2, metal = 0., wrap = .35; vec4 g = texture(uGrain, vU * 9.); vec2 w = vU * 700.; float weave = sin(w.x) * sin(w.y) * near; vec3 T = normalize(cross(N, vec3(.1, .2, 1.))), B = cross(N, T); float bump = .35;
-  int m_ = vM; if (back && uKind == 0) m_ = vM == 0 ? 1 : vM == 2 ? 3 : vM == 5 ? 6 : vM; if (uKind == 0) { vec2 u = vU;
+  int m_ = vM; if (back && uKind == 0) m_ = vM == 0 ? (vU.y > .4 ? 1 : 0) : vM == 2 ? 3 : vM == 5 ? 6 : vM; if (uKind == 0) { vec2 u = vU;
     if (m_ == 0) { vec2 q = u / .092; float a = band(q.x, .42), b = band(q.y, .42), c = band(q.x + .5, .07), d = band(q.y + .5, .07), e = band(q.x + .27, .035), f = band(q.y + .27, .035); vec3 m = vec3(.60, .37, .10), br = vec3(.20, .095, .045), cr = vec3(.78, .68, .48), rd = vec3(.50, .10, .05); float tw = .5 + .5 * sin((u.x + u.y) * 1500.) * near; alb = m; alb = mix(alb, br, a * mix(.62, .5 + .4 * tw, near)); alb = mix(alb, br, b * mix(.62, .5 + .4 * (1. - tw), near)); alb = mix(alb, cr, max(c, d) * .85); alb = mix(alb, rd, max(e, f) * .8); alb *= .92 + .16 * weave + .22 * (g.b - .5); bump = .6; }
     else if (m_ == 1) { vec2 q = u * 42.; float s = sin(q.x + 1.7 * sin(q.y)) * sin(q.y + 1.3 * sin(q.x * .7)); alb = mix(vec3(.30, .035, .05), vec3(.45, .12, .06), smoothstep(.35, .5, s)); rough = .38; spec = .5; bump = .08; }
     else if (m_ == 2 || m_ == 3) { float a = band(u.x / .021, .20), b = band(u.x / .021 + .31, .06); alb = vec3(.90, .77, .40); alb = mix(alb, vec3(.62, .30, .10), a * .8); alb = mix(alb, vec3(.95, .93, .85), b); alb *= .97 + .05 * weave; rough = .8; bump = .22; vec2 st = (u - vec2(-.055, 1.13)) / vec2(.034, .030); float r = length(st) + .22 * (g.b - .5) + .25 * (texture(uGrain, u * 2.).b - .5); alb *= mix(vec3(1.), vec3(.55, .36, .22), (smoothstep(1.02, .92, r) * .35 + smoothstep(.12, .0, abs(r - .95)) * .4) * step(float(m_), 2.5)); }

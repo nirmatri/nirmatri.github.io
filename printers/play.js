@@ -1,9 +1,9 @@
 // what happens when something is clicked
-import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=8';
-import { ID } from './james.js?v=8';
-import { SHEET } from './paper.js?v=8';
-import { HOME } from './view.js?v=8';
-import { seen } from './world.js?v=8';
+import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=9';
+import { ID } from './james.js?v=9';
+import { SHEET } from './paper.js?v=9';
+import { HOME } from './view.js?v=9';
+import { seen } from './world.js?v=9';
 const R = Math.PI / 180, hyp = Math.hypot; const still = new Set(['room', 'cubicle', 'desks', 'shelf']);
 export class Play {
   constructor(app) { this.app = app; this.t = 0; this.acts = []; this.busy = new Map(); this.held = new Map(); this.film = null; this.over = 0; this.noise = 0; this.fan = 0; this.fanA = 0; this.fanT = 0; this.wait = null; this.sips = 0; this.last = {}; app.S.lamp = 0; }
@@ -55,7 +55,7 @@ print_p08(o, name, secs) { const { paper, W } = this.app, c = o.outs[0], g = thi
   sip() { if (!this.app.J.full) { this.soon = 'sip'; return; } if (this.film) { if (this.film.a === 0) { this.film.fast = 1; this.wait = 'sip'; } return; } this.film = { t: 10, a: 10, b: 23.6 }; this.tween(.7, () => { }, () => this.shed()); }
   person(dt) { const { J, W, live } = this.app; if (this.soon && J.full) { const n = this.soon; this.soon = null; this[n](); } const f = this.film; if (f) { const r = f.fast ? 1.7 : 1; f.t += dt * r; if (f.t >= f.b) { this.film = null; J.t = 0; J.back = 0; if (this.wait === 'sip') { this.wait = null; this.sip(); } } else { J.t = f.t; J.back = Math.max(1 - ss(f.a, f.a + 1.1, f.t), ss(f.b - 2.6, f.b - .02, f.t)); } }
     J.awake = f ? ss(f.a, f.a + .8, f.t) * (1 - ss(f.b - 2.5, f.b - .6, f.t)) : 0; const t = J.t, e = {}; for (const k of ['blink', 'jaw', 'brow', 'smile', 'gx', 'gy']) e[k] = f ? J.curve(k, t) : k === 'blink' ? 1 : 0; if (f) { const n = this.t * .31 % 1; if (e.blink < .5 && n < .035) e.blink = 1; } else { const b = .5 + .5 * Math.sin(this.app.now * 1.15 - .5); e.jaw = .06 + .10 * b * b; const dream = Math.sin(this.t * .23) > .93 ? 1 : 0; e.brow = dream * .10 * Math.sin(this.t * 6); e.gx = .3 * Math.sin(this.t * 1.7) * dream; } J.expr(e);
-    const c = this.o.chair; if (c && c.parts.swivel !== undefined) W.state[c.parts.swivel] = M.about([J.body[12], J.body[13], 0], M.turn([0, 0, 1], J.curve('sw', t) * R));
+    const c = this.o.chair; if (c) { W.lit = W.lit || {}; for (const n in c.parts) W.lit[c.parts[n]] = .9 * J.awake; } if (c && c.parts.swivel !== undefined) W.state[c.parts.swivel] = M.about([J.body[12], J.body[13], 0], M.turn([0, 0, 1], J.curve('sw', t) * R));
     const m = this.o.mug, H = J.J.hold; if (m) { const k0 = H[0] / J.J.fps, k1 = H[1] / J.J.fps; if (f && t >= k0 && t <= k1) { const q = this.cupq || (this.cupq = this.grab(m)); if (!this.grip) { J.pose(k0, 0); this.grip = M.inv(M.mul(this.bodyAt(k0), J.bone4(J.J.wristR))); } J.pose(t, 0); q.m = M.mul(M.mul(this.bodyAt(t), J.bone4(J.J.wristR)), this.grip); q.lit = 1; for (const [a, i] of [[14.4, 0], [15.4, 1], [16.35, 2]]) if (t > a && this.sips <= i) { this.sips = i + 1; this.snd('sip', { x: 0 }); W.part(m, 'coffee', -this.sips * .13); } if (!f.got) { f.got = 1; this.snd('cup', { g: .5 }); } } else if (this.cupq) { this.cupq = null; this.let(m); this.snd('cup', { g: .8 }); this.sips = 0; this.tween(26, x => { if (x > .8) W.part(m, 'coffee', -.39 * (1 - ss(.8, 1, x))); }); } } }
   bodyAt(t) { const { J } = this.app; return M.mul(M.move(J.body[12], J.body[13], 0), M.turn([0, 0, 1], (-22 + J.curve('sw', t)) * R)); }
   // ---------------------------------------------------------------- everything else

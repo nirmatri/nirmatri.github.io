@@ -1,5 +1,5 @@
 // the room: everything that does not move by itself, how it is lit, how it looks up close
-import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, parts, clamp } from './gl.js?v=8';
+import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, parts, clamp } from './gl.js?v=9';
 // ---------------------------------------------------------------- light and surface, shared by everything on the page
 export const LOOK = `
 uniform vec3 uEye; uniform samplerCube uEnv; uniform sampler2D uGrain; uniform float uExp;
