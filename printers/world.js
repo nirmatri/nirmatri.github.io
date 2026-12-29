@@ -1,5 +1,5 @@
 // the room: everything that does not move by itself, how it is lit, how it looks up close
-import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, parts, clamp } from './gl.js?v=4';
+import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, parts, clamp } from './gl.js?v=5';
 // ---------------------------------------------------------------- light and surface, shared by everything on the page
 export const LOOK = `
 uniform vec3 uEye; uniform samplerCube uEnv; uniform sampler2D uGrain; uniform float uExp;
@@ -75,11 +75,11 @@ export class World {
         const o = { id: 'h', kind: J.libk[Q.Ii[i]], i: id, pos: [x, y, z], lo: mn, hi: mx, turn: t, a: [], c: [], pr: {}, parts: {}, outs: [] }; objs.push(o); place.push([Math.floor(x / .9) + '_' + Math.floor(y / .9) + '_' + Math.floor(z / .8), o, [L, first]]); } }
     // triangles in order of place, so that what is out of the picture can be skipped
     place.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); let tot = F.length + xI; const X = new Uint32Array(tot); let w = 0; this.cells = [];
-    const isd = new Uint8Array(256); J.mats.forEach((q, i) => { isd[i] = q.tex === 14 ? 1 : 0; }); const dec = q => isd[u8[q * S + 15]];
+    const top = Math.round((3.29 - J.lo[2]) / J.range * 65535), isd = new Uint8Array(256); J.mats.forEach((q, i) => { isd[i] = q.tex === 14 ? 1 : 0; }); const dec = q => isd[u8[q * S + 15]];
     for (let i = 0; i < place.length;) { let j = i; while (j < place.length && place[j][0] === place[i][0]) j++; const c = { lo: [9e9, 9e9, 9e9], hi: [-9e9, -9e9, -9e9], a: 0, n: 0, da: 0, dn: 0, ca: 0, cn: 0 }; const grow = o => { for (let k = 0; k < 3; k++) { c.lo[k] = Math.min(c.lo[k], o.lo[k]); c.hi[k] = Math.max(c.hi[k], o.hi[k]); } };
       for (const cl of [0, 2, 1]) { const s = w; for (let k = i; k < j; k++) { const [, o, L] = place[k], w0 = w; // solid things, little pictures, clear things
           if (L) { const [q, first] = L; let a = q[2] + (cl === 1 ? q[4] : 0), n = cl === 1 ? q[3] - q[4] : q[4]; if (cl !== 1) { let m = n; while (m > 0 && dec(Q.Li[a + m - 3] + first)) m -= 3; if (cl) { a += m; n -= m; } else n = m; } for (let t = 0; t < n; t++) X[w++] = Q.Li[a + t] + first; }
-          else for (const d of cl === 1 ? o.c : o.a) { let a = d.a, n = d.n; if (cl !== 1) { let m = n; while (m > 0 && dec(F[a + m - 3])) m -= 3; if (cl) { a += m; n -= m; } else n = m; } X.set(F.subarray(a, a + n), w); w += n; }
+          else for (const d of cl === 1 ? o.c : o.a) { let a = d.a, n = d.n; if (cl !== 1) { let m = n; while (m > 0 && dec(F[a + m - 3])) m -= 3; if (cl) { a += m; n -= m; } else n = m; } if (o.id === 'room') { const up = q => u16[q * S / 2 + 2] > top; for (let t = a; t < a + n; t += 3) if (!(up(F[t]) && up(F[t + 1]) && up(F[t + 2]))) { X[w++] = F[t]; X[w++] = F[t + 1]; X[w++] = F[t + 2]; } } else { X.set(F.subarray(a, a + n), w); w += n; } } // no ceiling: one can look in from above
           if (w > w0) { const r = [w0, w - w0]; if (cl === 1) o.cr = r; else if (cl) o.dr = r; else o.ar = r; grow(o); } } if (cl === 1) { c.ca = s; c.cn = w - s; } else if (cl) { c.da = s; c.dn = w - s; } else { c.a = s; c.n = w - s; } }
       this.cells.push(c); i = j; }
     for (const o of objs) for (const k in o.pr) for (const d of o.pr[k]) { X.set(F.subarray(d.a, d.a + d.n), w); d.a = w; w += d.n; }
