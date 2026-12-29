@@ -1,9 +1,9 @@
 // what happens when something is clicked
-import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=9';
-import { ID } from './james.js?v=9';
-import { SHEET } from './paper.js?v=9';
-import { HOME } from './view.js?v=9';
-import { seen } from './world.js?v=9';
+import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=10';
+import { ID } from './james.js?v=10';
+import { SHEET } from './paper.js?v=10';
+import { HOME } from './view.js?v=10';
+import { seen } from './world.js?v=10';
 const R = Math.PI / 180, hyp = Math.hypot; const still = new Set(['room', 'cubicle', 'desks', 'shelf']);
 export class Play {
   constructor(app) { this.app = app; this.t = 0; this.acts = []; this.busy = new Map(); this.held = new Map(); this.film = null; this.over = 0; this.noise = 0; this.fan = 0; this.fanA = 0; this.fanT = 0; this.wait = null; this.sips = 0; this.last = {}; app.S.lamp = 0; }
@@ -66,7 +66,7 @@ print_p08(o, name, secs) { const { paper, W } = this.app, c = o.outs[0], g = thi
   // a print that has been lying there for years: up it comes
   pickup(o) { const { paper } = this.app, n = o.kind.slice(6), z = this.L.lie && this.L.lie[n]; if (!z || !this.L.pic[n] || this.app.live.has(o.i) || paper.big) return; const a = o.turn, x = [Math.cos(a), Math.sin(a), 0], y = [Math.sin(a), -Math.cos(a), 0], s = paper.make(n, z[0], { turn: 0 }), c = [o.pos[0], o.pos[1], o.pos[2] + .003]; s.temp = true; s.flat(V.sub(V.sub(c, V.mul(x, z[0] / 2)), V.mul(y, s.l / 2)), x, y); paper.up(s); const q = this.grab(o); q.m = M.move(0, 0, -60); s.gone = () => { this.let(o); this.snd('land', { x: c[0], g: .3 }); }; paper.open(s); this.snd('swish', { g: .6, x: c[0] }); }
   flutter(o) { const c = [o.pos[0], o.pos[1], o.pos[2]], a = Math.random() * 6.28; this.snd('page', { x: c[0] }); this.act(o, .7, (x, t) => { const h = Math.sin(Math.PI * Math.min(1, x * 1.05)); return M.mul(M.move(0, 0, .030 * h), M.about(c, M.turn([Math.cos(a), Math.sin(a), 0], .10 * h))); }); }
-  on_h(o) { if (o.kind.startsWith('print:')) return this.pickup(o); if (o.kind === 'form') return this.flutter(o); if (o.kind === 'ball' || o.kind === 'rubberball') this.hop(o, 1); else this.nudge(o); }
+  on_h(o) { if (o.kind.startsWith('print:')) return this.pickup(o); if (o.kind === 'form') return this.flutter(o); if (o.kind === 'cup') { this.nudge(o, .6); this.sip(); return; } if (o.kind === 'ball' || o.kind === 'rubberball') this.hop(o, 1); else this.nudge(o); }
   on_crumple(o) { this.hop(o, 1.4); } on_mug() { this.sip(); } on_chair() { this.wake(); }
   part2(o, n, d, f, end) { this.tween(d, (x, t) => this.app.W.part(o, n, f(x, t)), end); }
   on_stapler(o) { if (o.on) return; o.on = 1; this.snd('stapler', { x: o.pos[0] }); this.part2(o, 'arm', .34, x => x < .35 ? ss(0, .35, x) : 1 - ss(.45, 1, x), () => o.on = 0); this.stir(.15); }
