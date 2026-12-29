@@ -1,9 +1,9 @@
 // what happens when something is clicked
-import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=10';
-import { ID } from './james.js?v=10';
-import { SHEET } from './paper.js?v=10';
-import { HOME } from './view.js?v=10';
-import { seen } from './world.js?v=10';
+import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=11';
+import { ID } from './james.js?v=11';
+import { SHEET } from './paper.js?v=11';
+import { HOME } from './view.js?v=11';
+import { seen } from './world.js?v=11';
 const R = Math.PI / 180, hyp = Math.hypot; const still = new Set(['room', 'cubicle', 'desks', 'shelf']);
 export class Play {
   constructor(app) { this.app = app; this.t = 0; this.acts = []; this.busy = new Map(); this.held = new Map(); this.film = null; this.over = 0; this.noise = 0; this.fan = 0; this.fanA = 0; this.fanT = 0; this.wait = null; this.sips = 0; this.last = {}; app.S.lamp = 0; }
