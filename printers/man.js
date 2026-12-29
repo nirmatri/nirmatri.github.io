@@ -1,6 +1,6 @@
 // James, asleep in his chair
-import { gl, Prog, attr, buf, imgtex, bind, json, gz, picture } from './gl.js?v=13';
-import { LOOK, SHADE } from './world.js?v=13';
+import { gl, Prog, attr, buf, imgtex, bind, json, gz, picture } from './gl.js?v=14';
+import { LOOK, SHADE } from './world.js?v=14';
 export const ID = 60001;
 const VS = `layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; layout(location=2) in float aK; uniform mat4 uVP; uniform vec3 uLo; uniform float uR, uBreath; out vec3 vP; out vec2 vU; out float vK;
 void main() { vec3 p = uLo + aP * uR; float w = exp(-dot((p - vec3(-.10, .13, .66)) * vec3(5.2, 4., 5.), (p - vec3(-.10, .13, .66)) * vec3(5.2, 4., 5.))); p += vec3(.08, -.62, .78) * (uBreath * .0042 * w); vP = p; vU = aU; vK = aK * 1.275; gl_Position = uVP * vec4(p, 1.); }`;
