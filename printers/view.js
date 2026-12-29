@@ -1,6 +1,6 @@
 // the camera, and how one picture is put together: the still room is kept, everything alive is drawn on top of it
-import { gl, Prog, V, M, tex, bind, frag, full, clamp, mix } from './gl.js?v=15';
-import { planes, SHADE as SHADOW } from './world.js?v=15';
+import { gl, Prog, V, M, tex, bind, frag, full, clamp, mix } from './gl.js?v=16';
+import { planes, SHADE as SHADOW } from './world.js?v=16';
 export const HOME = { az: -4, el: 18.5, dist: 7.15, aim: [0, .05, .86], fov: 37 };
 export class View {
   constructor(canvas) { this.cv = canvas; this.az = this.taz = HOME.az; this.el = this.tel = HOME.el; this.zoom = this.tzoom = 1; this.pan = [0, 0]; this.tpan = [0, 0]; this.exp = 1.62; this.rev = 0; this.W = this.H = 0; this.samples = 4; this.q = 1; this.low = 1; }

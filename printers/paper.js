@@ -1,7 +1,7 @@
 // the sheets: what they look like, how they come out of a printer, how they fly up to you
-import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=15';
-import { LOOK, AIR, SHADE, seen } from './world.js?v=15';
-import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=15';
+import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=16';
+import { LOOK, AIR, SHADE, seen } from './world.js?v=16';
+import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=16';
 const GX = 26, GY = 38; // every sheet is drawn as a net of this many squares, bent smoothly through the points of the simulation
 const VS = `layout(location=0) in vec2 aG; uniform highp sampler2D uPts; uniform ivec4 uAt; uniform mat4 uVP, uMod; out vec3 vP; out vec3 vN; out vec2 vU; uniform vec2 uTurn;
 vec4 w(float t) { float a = t * t, b = a * t; return vec4(-b + 2. * a - t, 3. * b - 5. * a + 2., -3. * b + 4. * a + t, b - a) * .5; } vec4 dw(float t) { float a = t * t; return vec4(-3. * a + 4. * t - 1., 9. * a - 10. * t, -9. * a + 8. * t + 1., 3. * a - 2. * t) * .5; }
