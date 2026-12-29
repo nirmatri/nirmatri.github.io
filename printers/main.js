@@ -11,7 +11,7 @@ async function boot() {
   const progs = [...W.programs(), ...S.programs(), ...J.programs()]; const extra = await Promise.all([import('./paper.js' + VER).catch(e => { console.log('paper', e); return null; }), import('./play.js' + VER).catch(e => { console.log('play', e); return null; })]); if (extra[0]) { paper = app.paper = new extra[0].Paper(app); progs.push(...paper.programs()); }
   await Promise.all([W.load(() => 0), J.load(() => 0), paper && paper.load()]); for (;;) { if (progs.every(p => p.ready())) break; await new Promise(f => setTimeout(f, 30)); }
   J.over = p => paper ? paper.shadow(p) : p.set({ uOverOn: 0, uOver: bind(12, null) }); if (extra[1]) { play = app.play = new extra[1].Play(app); await play.load(); }
-  S.size(); addEventListener('resize', () => S.size()); body(); frame(performance.now()); gl.finish(); page.classList.add('on'); app.ready = true; if (!test) requestAnimationFrame(frame); }
+  S.size(); addEventListener('resize', () => S.size()); body(); frame(performance.now()); gl.finish(); page.classList.add('on'); app.ready = true; if (test) await J.later(); else { requestAnimationFrame(frame); setTimeout(() => J.later(), 60); } }
 export const HIM = { x: .10, y: .02, turn: -22 };
 function body() { J.breath = Math.sin(now * 1.15) + .22 * Math.sin(now * 2.3 + .6); const sw = HIM.turn * Math.PI / 180 + J.curve('sw', J.t) * Math.PI / 180; J.body = M.mul(M.move(HIM.x, HIM.y, 0), M.turn([0, 0, 1], sw)); J.sw = sw; J.pose(J.t, J.breath * (1 - ss(.2, 1.2, J.awake || 0) * .6)); if (!play) J.expr({ blink: 1, jaw: .1, brow: 0, smile: 0, gx: 0, gy: 0 }); }
 let seenRev = -1;
