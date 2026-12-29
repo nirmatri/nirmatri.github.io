@@ -1,6 +1,6 @@
 // James: body, clothes, head, hair. The film of him (bones and cloth, simulated once) is played from any point
-import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, kt, clamp, mix, ss } from './gl.js?v=11';
-import { LOOK, AIR, SHADE } from './world.js?v=11';
+import { gl, Prog, V, M, attr, buf, tex, imgtex, bind, json, gz, picture, kt, clamp, mix, ss } from './gl.js?v=12';
+import { LOOK, AIR, SHADE } from './world.js?v=12';
 export const ID = 60001;
 const BONES = `uniform sampler2D uBones; uniform mat4 uVP, uBody; mat4x3 bone(uvec4 b, vec4 w) { vec4 r0 = vec4(0.), r1 = r0, r2 = r0; for (int i = 0; i < 4; i++) { int k = int(b[i]); r0 += texelFetch(uBones, ivec2(0, k), 0) * w[i]; r1 += texelFetch(uBones, ivec2(1, k), 0) * w[i]; r2 += texelFetch(uBones, ivec2(2, k), 0) * w[i]; } return transpose(mat3x4(r0, r1, r2)); }\n`;
 const OUT = `out vec3 vP; out vec3 vN; out vec2 vU; flat out int vM; out vec3 vC; out float vA;\n`;
