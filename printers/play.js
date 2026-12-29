@@ -1,9 +1,9 @@
 // what happens when something is clicked
-import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=6';
-import { ID } from './james.js?v=6';
-import { SHEET } from './paper.js?v=6';
-import { HOME } from './view.js?v=6';
-import { seen } from './world.js?v=6';
+import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=7';
+import { ID } from './james.js?v=7';
+import { SHEET } from './paper.js?v=7';
+import { HOME } from './view.js?v=7';
+import { seen } from './world.js?v=7';
 const R = Math.PI / 180, hyp = Math.hypot; const still = new Set(['room', 'cubicle', 'desks', 'shelf']);
 export class Play {
   constructor(app) { this.app = app; this.t = 0; this.acts = []; this.busy = new Map(); this.held = new Map(); this.film = null; this.over = 0; this.noise = 0; this.fan = 0; this.fanA = 0; this.fanT = 0; this.wait = null; this.sips = 0; this.last = {}; app.S.lamp = 0; }
@@ -23,9 +23,9 @@ export class Play {
   pin(x, y) { const [e, d] = this.app.S.ray(x, y); let b = null, bt = 1e9; for (const p of this.pins) { const n = V.cross(p.x, p.y), k = V.dot(n, d); if (Math.abs(k) < 1e-4) continue; const t = V.dot(n, V.sub(p.c, e)) / k; if (t < 0 || t >= bt) continue; const q = V.sub(V.add(e, V.mul(d, t)), p.c); if (Math.abs(V.dot(q, p.x)) < p.w / 2 && Math.abs(V.dot(q, p.y)) < p.h / 2) { b = p; bt = t; } } return b; }
   useful(id) { const { W } = this.app; if (id < 0) return false; if (id >= ID) return true; const o = W.objs[id]; if (!o || still.has(o.id)) return false; return o.id === 'pins' ? !!this.pin(this.ptr.x, this.ptr.y) : true; }
   // ---------------------------------------------------------------- clicks
-  click(x, y) { const { paper, W, J } = this.app; if (paper && paper.big) { paper.close(); this.snd('swish', { g: .5 }); return; } const id = this.under(x, y); this.did(id, x, y); return id; }
+  click(x, y) { const { paper, W, J } = this.app; if (paper && paper.big && paper.big.way_ > 0) { paper.close(); this.snd('swish', { g: .5 }); return; } const id = this.under(x, y); this.did(id, x, y); return id; }
   did(id, x, y) { const { paper, W } = this.app; if (id < 0) return; if (id >= SHEET && paper) { const s = paper.list.find(q => q.id === id); if (s) { if (s.f && !s.f.done) return; paper.open(s); this.snd('swish', { g: .6, x: s.p[0] }); } return; } if (id === ID) { this.wake(); return; } const o = W.objs[id]; if (!o || still.has(o.id)) return; if (o.printer) { this.print(o); return; } if (o.id === 'pins') { const p = this.pin(x, y); if (p) this.unpin(p); return; } const k = o.id === 'h' ? 'h' : o.id.replace(/\d+$/, ''); const f = this['on_' + k]; if (f) f.call(this, o); else this.nudge(o); }
-  unpin(p) { const { paper } = this.app, g = this.L.pic[p.n]; if (!g) return; const s = paper.make(p.n, p.w, { turn: 0 }); s.temp = true; s.flat(V.sub(V.sub(p.c, V.mul(p.x, p.w / 2)), V.mul(p.y, p.h / 2)), p.x, V.mul(p.y, p.h / s.l)); paper.up(s); paper.open(s); this.snd('pin', { x: p.c[0] }); }
+  unpin(p) { const { paper } = this.app, g = this.L.pic[p.n]; if (!g || paper.big) return; const s = paper.make(p.n, p.w, { turn: 0 }); s.temp = true; s.flat(V.sub(V.sub(p.c, V.mul(p.x, p.w / 2)), V.mul(p.y, p.h / 2)), p.x, V.mul(p.y, p.h / s.l)); paper.up(s); paper.open(s); this.snd('pin', { x: p.c[0] }); }
   // a thing in the hand: taken out of the still picture as long as it moves
   grab(o) { const { live, W, S } = this.app; let q = live.get(o.i); if (!q) { q = { m: M.id(), n: 0 }; live.set(o.i, q); } if (!q.n++) { if (o.ar || o.dr || o.cr) { const k = W.hide.indexOf(-1); if (k >= 0) { W.hide[k] = o.i; q.k = k; } S.rev++; } } return q; }
   let(o) { const { live, W, S } = this.app, q = live.get(o.i); if (!q || --q.n > 0) return; if (q.gone) return; live.delete(o.i); if (q.k !== undefined) { W.hide[q.k] = -1; S.rev++; } }
@@ -63,7 +63,7 @@ export class Play {
   nudge(o, k = 1) { const w = [o.hi[0] - o.lo[0], o.hi[1] - o.lo[1], o.hi[2] - o.lo[2]], big = hyp(...w), up_ = this.riders(o), s = clamp(.28 / big, .10, 1) * k * (up_.length ? .55 : 1), c = [(o.lo[0] + o.hi[0]) / 2, (o.lo[1] + o.hi[1]) / 2, o.lo[2]], a = Math.random() * 6.28, ax = [Math.cos(a), Math.sin(a), 0], A = .10 * s, up = .035 * s * s * (up_.length ? .4 : 1); this.snd('nudge', { kind: o.kind || o.id, x: c[0], size: big }); const f = (x, t) => { const e = Math.exp(-t * 4.6), h = t < .24 ? 4 * (t / .24) * (1 - t / .24) * up : 0; return M.mul(M.move(0, 0, h), M.about(c, M.turn(ax, A * Math.sin(t * 21) * e))); }; this.act(o, .9, f); for (const r of up_) if (!this.app.live.has(r.i)) this.act(r, .9, f); this.stir(.12); }
   hop(o, v = 1) { const c = [(o.lo[0] + o.hi[0]) / 2, (o.lo[1] + o.hi[1]) / 2, (o.lo[2] + o.hi[2]) / 2], a = Math.random() * 6.28, T = .34 * Math.sqrt(v), H = .11 * v; this.snd('ball', { x: c[0] }); this.act(o, T * 2.2, (x, t) => { let h = 0, u = t; if (u < T) h = 4 * H * u / T * (1 - u / T); else { u -= T; const T2 = T * .55; if (u < T2) h = 4 * H * .3 * u / T2 * (1 - u / T2); } return M.mul(M.move(0, 0, h), M.about(c, M.turn([Math.cos(a), Math.sin(a), .4], ss(0, 1, x) * 6.283))); }); }
   // a print that has been lying there for years: up it comes
-  pickup(o) { const { paper } = this.app, n = o.kind.slice(6), z = this.L.lie && this.L.lie[n]; if (!z || !this.L.pic[n] || this.app.live.has(o.i)) return; const a = o.turn, x = [Math.cos(a), Math.sin(a), 0], y = [Math.sin(a), -Math.cos(a), 0], s = paper.make(n, z[0], { turn: 0 }), c = [o.pos[0], o.pos[1], o.pos[2] + .003]; s.temp = true; s.flat(V.sub(V.sub(c, V.mul(x, z[0] / 2)), V.mul(y, s.l / 2)), x, y); paper.up(s); const q = this.grab(o); q.m = M.move(0, 0, -60); s.gone = () => { this.let(o); this.snd('land', { x: c[0], g: .3 }); }; paper.open(s); this.snd('swish', { g: .6, x: c[0] }); }
+  pickup(o) { const { paper } = this.app, n = o.kind.slice(6), z = this.L.lie && this.L.lie[n]; if (!z || !this.L.pic[n] || this.app.live.has(o.i) || paper.big) return; const a = o.turn, x = [Math.cos(a), Math.sin(a), 0], y = [Math.sin(a), -Math.cos(a), 0], s = paper.make(n, z[0], { turn: 0 }), c = [o.pos[0], o.pos[1], o.pos[2] + .003]; s.temp = true; s.flat(V.sub(V.sub(c, V.mul(x, z[0] / 2)), V.mul(y, s.l / 2)), x, y); paper.up(s); const q = this.grab(o); q.m = M.move(0, 0, -60); s.gone = () => { this.let(o); this.snd('land', { x: c[0], g: .3 }); }; paper.open(s); this.snd('swish', { g: .6, x: c[0] }); }
   flutter(o) { const c = [o.pos[0], o.pos[1], o.pos[2]], a = Math.random() * 6.28; this.snd('page', { x: c[0] }); this.act(o, .7, (x, t) => { const h = Math.sin(Math.PI * Math.min(1, x * 1.05)); return M.mul(M.move(0, 0, .030 * h), M.about(c, M.turn([Math.cos(a), Math.sin(a), 0], .10 * h))); }); }
   on_h(o) { if (o.kind.startsWith('print:')) return this.pickup(o); if (o.kind === 'form') return this.flutter(o); if (o.kind === 'ball' || o.kind === 'rubberball') this.hop(o, 1); else this.nudge(o); }
   on_crumple(o) { this.hop(o, 1.4); } on_mug() { this.sip(); } on_chair() { this.wake(); }

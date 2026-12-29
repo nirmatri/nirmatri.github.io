@@ -1,8 +1,8 @@
 // printers. a cubicle, thirty printers, one James
-import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=6';
-import { World } from './world.js?v=6';
-import { View, HOME } from './view.js?v=6';
-import { James, ID } from './james.js?v=6';
+import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=7';
+import { World } from './world.js?v=7';
+import { View, HOME } from './view.js?v=7';
+import { James, ID } from './james.js?v=7';
 const Q = new URLSearchParams(location.search), cv = document.querySelector('#printers'), page = document.body, test = Q.has('test');
 const W = new World(), S = new View(cv), J = new James(), live = new Map(); let play = null, paper = null, t0 = 0, now = 0, dirty = true, frames = 0;
 export const app = { W, S, J, live, Q, test, page, cv, touch: () => { S.rev++; }, get now() { return now; } };
@@ -21,7 +21,7 @@ export function draw() { if (app.quick) return; const c = S.cam; if (paper) pape
   J.draw(c, W); if (paper) paper.draw(c); W.moving(c, live); if (paper) paper.drawTop(c); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb.done); gl.blitFramebuffer(0, 0, S.w, S.h, 0, 0, S.w, S.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.viewport(0, 0, S.W, S.H); S.show.use().set({ uDone: bind(0, S.done), uK: [S.w / S.W, S.h / S.H], uL: [(S.w - .5) / S.W, (S.h - .5) / S.H] }); full(); frames++; }
 const pace = [{ s: 0, n: 0 }, { s: 0, n: 0 }]; let skip = 0;
 function frame(t) { const raw = Math.max(0, t - t0), dt = Math.min(.05, Math.max(0, raw / 1000)); t0 = t; const mv = S.moves; tick(dt); // a slower computer gets fewer points
-  if (raw < 250 && !document.hidden && mv === S.moves && ++skip > 30) { const p = pace[mv ? 1 : 0]; p.s += raw; if (++p.n === (mv ? 14 : 60)) { const a = p.s / p.n; p.s = p.n = 0; app.ms = a; if (mv) { if (a > 21 && S.low > .5) S.low = Math.max(.5, S.low * (a > 30 ? .62 : .8)); } else if (a > 25 && (S.scale || 1) > .56) { S.scale = Math.max(.55, (S.scale || 1) * (a > 40 ? .7 : .84)); S.size(); } } }
+  if (raw < 250 && !document.hidden && mv === S.moves && ++skip > 30) { const p = pace[mv ? 1 : 0]; p.s += raw; if (++p.n === (mv ? 14 : 60)) { const a = p.s / p.n; p.s = p.n = 0; app.ms = a; if (mv) { if (a > 18.4 && S.low > .5) S.low = Math.max(.5, S.low * (a > 30 ? .62 : .8)); } else if (a > 25 && (S.scale || 1) > .56) { S.scale = Math.max(.55, (S.scale || 1) * (a > 40 ? .7 : .84)); S.size(); } } }
   if (!test) requestAnimationFrame(frame); }
 export function tick(dt) { now += dt; S.step(dt); if (play) play.step(dt); body(); if (J.J.podends) J.wire(dt); if (paper) paper.step(dt); draw(); }
 app.tick = tick; app.draw = draw; app.M = M; app.V = V; window.printers = app; boot().catch(e => { console.error(e); if (!test) page.className = 'plain'; else window.failed = String(e && e.stack || e); });
