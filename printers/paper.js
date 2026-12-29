@@ -1,7 +1,7 @@
 // the sheets: what they look like, how they come out of a printer, how they fly up to you
-import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=12';
-import { LOOK, AIR, SHADE, seen } from './world.js?v=12';
-import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=12';
+import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=13';
+import { LOOK, AIR, SHADE, seen } from './world.js?v=13';
+import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=13';
 const GX = 26, GY = 38; // every sheet is drawn as a net of this many squares, bent smoothly through the points of the simulation
 const VS = `layout(location=0) in vec2 aG; uniform highp sampler2D uPts; uniform ivec4 uAt; uniform mat4 uVP, uMod; out vec3 vP; out vec3 vN; out vec2 vU; uniform vec2 uTurn;
 vec4 w(float t) { float a = t * t, b = a * t; return vec4(-b + 2. * a - t, 3. * b - 5. * a + 2., -3. * b + 4. * a + t, b - a) * .5; } vec4 dw(float t) { float a = t * t; return vec4(-3. * a + 4. * t - 1., 9. * a - 10. * t, -9. * a + 8. * t + 1., 3. * a - 2. * t) * .5; }
@@ -11,9 +11,9 @@ void main() { vec2 g = aG * vec2(uAt.zw - 1); ivec2 i = min(ivec2(g), uAt.zw - 2
 const FS = LOOK + AIR + SHADE + `in vec3 vP; in vec3 vN; in vec2 vU; out vec4 o; uniform sampler2D uTex; uniform vec4 uKind; uniform vec3 uBack, uSlotP, uSlotD; uniform float uHas, uOpen, uCut; uniform vec4 uGrow;
 void main() { if (uCut > .5 && dot(vP - uSlotP, uSlotD) < 0.) discard; vec2 u = vU; if (uGrow.w > .5 && u.y > uGrow.x) discard; if (uKind.y > .5) { vec2 r = (u - .5) * 2.; float d = length(r); if (d > .992 || d < .128) discard; } if (uKind.z > .5) { float t = abs(fract(u.x * 26.) - .5) * .012; if (u.y < t || u.y > 1. - t) discard; }
   vec3 Vd = normalize(uEye - vP), N = normalize(vN); if (dot(N, Vd) < 0.) N = -N; bool front = !gl_FrontFacing; vec4 c = uHas > .5 ? texture(uTex, front ? u : vec2(1. - u.x, u.y)) : vec4(.97, .97, .95, 1.); if (c.a < .35) discard; vec3 alb = lin(c.rgb), full = c.rgb; float rough = uKind.x, spec = .4;
-  if (!front) { vec3 bk = uBack; alb = mix(bk, bk * (.4 + .6 * alb), uKind.w); rough = .85; spec = .2; full = pow(alb, vec3(1. / 2.2)); }
-  float px = length(fwidth(vP)); vec4 g = texture(uGrain, vU * vec2(3., 4.)); N = normalize(N + vec3(g.rg - .5, 0.) * .05); vec3 E = air(vP, N), E2 = air(vP, -N); E = E + E2 * .16; E *= mix(1., over(vP + vec3(0., 0., .0008)), smoothstep(.22, .55, abs(normalize(vN).z))); E += lamp(vP, N);
-  vec3 s = tone(surf(alb, N, Vd, E, rough, 0., spec)); float l = clamp(.5 + .5 * dot(N, Vd), 0., 1.); vec3 b = full * mix(.90, 1., smoothstep(.82, .995, l)); o = vec4(mix(s, b, uOpen), 1.); }`;
+  if (!front && uKind.w < 1.) { vec3 bk = uBack; alb = mix(bk, bk * (.4 + .6 * alb), uKind.w); rough = .85; spec = .2; full = pow(alb, vec3(1. / 2.2)); }
+  float px = length(fwidth(vP)); vec4 g = texture(uGrain, vU * vec2(3., 4.)); N = normalize(N + vec3(g.rg - .5, 0.) * .05); vec3 E = air(vP, N), E2 = air(vP, -N); E = E + E2 * .16; E *= mix(1., over(vP + vec3(0., 0., .12)), smoothstep(.86, .97, abs(normalize(vN).z))); E += lamp(vP, N);
+  vec3 s = tone(surf(alb, N, Vd, E, rough, 0., spec)); float l = clamp(.5 + .5 * dot(N, Vd), 0., 1.); vec3 b = full * mix(.90, 1., smoothstep(.82, .995, l)); o = vec4(mix(s, b, uOpen), 0.); }`;
 const TOP = `in vec3 vP; in vec3 vN; in vec2 vU; uniform vec4 uKind; out vec4 o; void main() { if (uKind.y > .5 && length(vU - .5) > .5) discard; o = vec4(vP.z, 1., 0., 0.); }`;
 const PICK = `in vec3 vP; in vec3 vN; in vec2 vU; uniform int uId; out vec4 o; void main() { o = vec4(float(uId & 255), float(uId >> 8), 0., 255.) / 255.; }`;
 export const SHEET = 61000; const PW = 512, PH = 1024, SX = 18, SY = 28; // points of all sheets in one picture

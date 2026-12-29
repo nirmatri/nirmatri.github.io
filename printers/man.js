@@ -1,0 +1,15 @@
+// James, asleep in his chair
+import { gl, Prog, attr, buf, imgtex, bind, json, gz, picture } from './gl.js?v=13';
+import { LOOK, SHADE } from './world.js?v=13';
+export const ID = 60001;
+const VS = `layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; layout(location=2) in float aK; uniform mat4 uVP; uniform vec3 uLo; uniform float uR, uBreath; out vec3 vP; out vec2 vU; out float vK;
+void main() { vec3 p = uLo + aP * uR; float w = exp(-dot((p - vec3(-.10, .13, .66)) * vec3(5.2, 4., 5.), (p - vec3(-.10, .13, .66)) * vec3(5.2, 4., 5.))); p += vec3(.08, -.62, .78) * (uBreath * .0042 * w); vP = p; vU = aU; vK = aK * 1.275; gl_Position = uVP * vec4(p, 1.); }`;
+export class Man {
+  programs() { this.p = new Prog(VS, LOOK + SHADE + `in vec3 vP; in vec2 vU; in float vK; uniform sampler2D uMan; out vec4 o; void main() { vec4 c = texture(uMan, vU); if (c.a < .06) discard; float s = mix(.80, 1., smoothstep(0., .55, vP.z)); vec3 a = c.rgb * c.rgb * uLight3; a *= vK * vK * s * over(vP); o = vec4(sqrt(a), clamp((c.a - .5) / max(fwidth(c.a), .02) * .8 + .5, c.a * .35, 1.)); }`.replace('uniform sampler2D uMan;', 'uniform sampler2D uMan; uniform vec3 uLight3;'), 'man'); this.q = new Prog(VS, `in vec2 vU; in float vK; in vec3 vP; uniform sampler2D uMan; uniform int uId; out vec4 o; void main() { if (textureLod(uMan, vU, 1.).a < .4) discard; o = vec4(float(uId & 255), float(uId >> 8), 0., 255.) / 255.; }`, 'manpick'); return [this.p, this.q]; }
+  async load() { const [J, b, t] = await Promise.all([json('man.json'), gz('man.bin'), picture('man.webp')]); this.J = J; const B = new Uint8Array(b), n = J.n; let o = 0;
+    const un = (k, w) => { const a = new Uint16Array(n * w), h = o + n * w; for (let c = 0; c < w; c++) { let s = 0; for (let i = 0; i < n; i++) { const z = B[o + c * n + i] | B[h + c * n + i] << 8; s = s + ((z >>> 1) ^ -(z & 1)) & 65535; a[i * w + c] = s; } } o += n * w * 2; return a; };
+    const P = un('p', 3), U = un('u', 2), K = B.slice(o, o + n); o += n; const m = J.f, F = new Uint32Array(m); for (let i = 0, s = 0; i < m; i++) { const z = B[o + i] | B[o + m + i] << 8 | B[o + 2 * m + i] << 16; s += (z >>> 1) ^ -(z & 1); F[i] = s; }
+    this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); buf(P); attr(0, 3, gl.UNSIGNED_SHORT, true, 0, 0); buf(U); attr(1, 2, gl.UNSIGNED_SHORT, true, 0, 0); buf(K); attr(2, 1, gl.UNSIGNED_BYTE, true, 0, 0); buf(F, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); this.t = imgtex(t, { mips: true, aniso: 8 }); this.full = true; this.breath = 0; this.light = [1, 1, 1]; return this; }
+  shade(p) { if (this.over) this.over(p); else p.set({ uOverOn: 0, uOver: bind(12, null) }); }
+  draw(c, w, pick = false) { const p = (pick ? this.q : this.p).use(); if (!pick) this.shade(p); p.set({ uVP: c.vp, uLo: this.J.lo, uR: this.J.r, uBreath: this.breath, uMan: bind(5, this.t), uLight3: this.light, uId: ID }); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); if (!pick) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.J.f, gl.UNSIGNED_INT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
+}
