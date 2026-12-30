@@ -1,9 +1,9 @@
 // what happens when something is clicked
-import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=18';
-import { ID } from './man.js?v=18';
-import { SHEET } from './paper.js?v=18';
-import { HOME } from './view.js?v=18';
-import { seen } from './world.js?v=18';
+import { gl, V, M, clamp, mix, ss, json, bind, tex, BASE, VER } from './gl.js?v=19';
+import { ID } from './man.js?v=19';
+import { SHEET } from './paper.js?v=19';
+import { HOME } from './view.js?v=19';
+import { seen } from './world.js?v=19';
 const R = Math.PI / 180, hyp = Math.hypot; const still = new Set(['room', 'cubicle', 'desks', 'shelf']);
 export class Play {
   constructor(app) { this.app = app; this.t = 0; this.acts = []; this.busy = new Map(); this.held = new Map(); this.film = null; this.over = 0; this.noise = 0; this.fan = 0; this.fanA = 0; this.fanT = 0; this.wait = null; this.sips = 0; this.last = {}; app.S.lamp = 0; }
@@ -27,7 +27,7 @@ export class Play {
   useful(id) { const { W } = this.app; return id >= SHEET ? true : id >= 0 && id !== ID && !!(W.objs[id] && W.objs[id].printer); }
   // ---------------------------------------------------------------- clicks
   click(x, y) { const { paper, W, J } = this.app; if (paper && paper.big && paper.big.way_ > 0) { paper.close(); this.snd('swish', { g: .5 }); return; } const id = this.under(x, y); this.did(id, x, y); return id; }
-  did(id) { const { paper, W } = this.app; if (id < 0 || id === ID) return; if (id >= SHEET) { const s = paper && paper.list.find(q => q.id === id); if (s && !(s.f && !s.f.done)) { paper.open(s); this.snd('swish', { g: .6, x: s.p[0] }); } return; } const o = W.objs[id]; if (o && o.printer) this.print(o); }
+  did(id) { const { paper, W } = this.app; if (id < 0 || id === ID) return; if (id >= SHEET) { const s = paper && paper.list.find(q => q.id === id); if (s && !(s.f && !s.f.done && !s.f.held)) { paper.open(s); this.snd('swish', { g: .6, x: s.p[0] }); } return; } const o = W.objs[id]; if (o && o.printer) this.print(o); }
   // a thing in the hand: taken out of the still picture as long as it moves
   grab(o) { const { live, W, S } = this.app; let q = live.get(o.i); if (!q) { q = { m: M.id(), n: 0 }; live.set(o.i, q); } if (!q.n++) { if (o.ar || o.dr || o.cr) { const k = W.hide.indexOf(-1); if (k >= 0) { W.hide[k] = o.i; q.k = k; } S.rev++; } } return q; }
   let(o) { const { live, W, S } = this.app, q = live.get(o.i); if (!q || --q.n > 0) return; if (q.gone) return; live.delete(o.i); if (q.k !== undefined) { W.hide[q.k] = -1; S.rev++; } }
