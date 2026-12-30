@@ -1,8 +1,8 @@
 // printers. a cubicle, thirty printers, one James
-import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=16';
-import { World } from './world.js?v=16';
-import { View, HOME } from './view.js?v=16';
-import { Man } from './man.js?v=16';
+import { start, gl, Prog, V, M, bind, full, clamp, ss, VER } from './gl.js?v=17';
+import { World } from './world.js?v=17';
+import { View, HOME } from './view.js?v=17';
+import { Man } from './man.js?v=17';
 const Q = new URLSearchParams(location.search), cv = document.querySelector('#printers'), page = document.body, test = Q.has('test');
 const W = new World(), S = new View(cv), J = new Man(), live = new Map(); let play = null, paper = null, t0 = 0, now = 0, dirty = true, frames = 0;
 export const app = { W, S, J, live, Q, test, page, cv, touch: () => { S.rev++; }, get now() { return now; } };
@@ -15,7 +15,7 @@ async function boot() {
 function body() { J.breath = Math.sin(now * 1.15) + .22 * Math.sin(now * 2.3 + .6); }
 let seenRev = -1;
 export function still() { // the room as it is, kept until something in it changes
-  const c = S.cam; gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb.ms); gl.viewport(0, 0, S.w, S.h); gl.depthMask(true); gl.clearColor(1, 1, 1, .6); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const p = W.still(c); if (paper) paper.drawStill(c); { const q = W.use(c); W.clearStill(q); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb.still); gl.blitFramebuffer(0, 0, S.w, S.h, 0, 0, S.w, S.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); seenRev = S.rev; }
+  const c = S.cam; gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb.ms); gl.viewport(0, 0, S.w, S.h); gl.depthMask(true); gl.clearColor(.70, .71, .67, .6); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const p = W.still(c); if (paper) paper.drawStill(c); { const q = W.use(c); W.clearStill(q); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb.still); gl.blitFramebuffer(0, 0, S.w, S.h, 0, 0, S.w, S.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); seenRev = S.rev; }
 export function draw() { if (app.quick) return; const c = S.cam; if (paper) paper.above(); if (seenRev !== S.rev) still(); gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb.ms); gl.viewport(0, 0, S.w, S.h); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); const p = S.put.use(); p.set({ uStill: bind(0, S.still), uDeep: bind(1, S.deep), uInv: c.inv }); J.shade(p); full(); gl.depthFunc(gl.LEQUAL);
   J.draw(c, W); if (paper) paper.draw(c); W.moving(c, live); if (paper) paper.drawTop(c); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb.done); gl.blitFramebuffer(0, 0, S.w, S.h, 0, 0, S.w, S.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.viewport(0, 0, S.W, S.H); S.show.use().set({ uDone: bind(0, S.done), uK: [S.w / S.W, S.h / S.H], uL: [(S.w - .5) / S.W, (S.h - .5) / S.H] }); full(); frames++; }
 const pace = [{ s: 0, n: 0 }, { s: 0, n: 0 }]; let skip = 0;

@@ -1,7 +1,7 @@
 // the sheets: what they look like, how they come out of a printer, how they fly up to you
-import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=16';
-import { LOOK, AIR, SHADE, seen } from './world.js?v=16';
-import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=16';
+import { gl, Prog, V, M, tex, imgtex, bind, json, gz, attr, buf, clamp, mix, ss, BASE, VER } from './gl.js?v=17';
+import { LOOK, AIR, SHADE, seen } from './world.js?v=17';
+import { Near, Pile, Sheet, KIND, reseed, begin } from './sim.js?v=17';
 const GX = 26, GY = 38; // every sheet is drawn as a net of this many squares, bent smoothly through the points of the simulation
 const VS = `layout(location=0) in vec2 aG; uniform highp sampler2D uPts; uniform ivec4 uAt; uniform mat4 uVP, uMod; out vec3 vP; out vec3 vN; out vec2 vU; uniform vec2 uTurn;
 vec4 w(float t) { float a = t * t, b = a * t; return vec4(-b + 2. * a - t, 3. * b - 5. * a + 2., -3. * b + 4. * a + t, b - a) * .5; } vec4 dw(float t) { float a = t * t; return vec4(-3. * a + 4. * t - 1., 9. * a - 10. * t, -9. * a + 8. * t + 1., 3. * a - 2. * t) * .5; }
@@ -18,7 +18,7 @@ const TOP = `in vec3 vP; in vec3 vN; in vec2 vU; uniform vec4 uKind; out vec4 o;
 const PICK = `in vec3 vP; in vec3 vN; in vec2 vU; uniform int uId; out vec4 o; void main() { o = vec4(float(uId & 255), float(uId >> 8), 0., 255.) / 255.; }`;
 export const SHEET = 61000; const PW = 512, PH = 1024, SX = 18, SY = 28; // points of all sheets in one picture
 export class Paper {
-  constructor(app) { this.app = app; this.list = []; this.free = []; this.next = 0; this.pics = new Map(); this.moved = true; this.box = [-4, -3.1, 1 / 8, 1 / 5.7]; this.any = 0; this.veil = 0; this.big = null; this.serial = 0; this.max = 90; }
+  constructor(app) { this.app = app; this.list = []; this.free = []; this.next = 0; this.pics = new Map(); this.moved = true; this.box = [-4.4, -4.4, 1 / 8.8, 1 / 8.8]; this.any = 0; this.veil = 0; this.big = null; this.serial = 0; this.max = 90; }
   async load() { const [J, b, L, tb] = await Promise.all([json('near.json'), gz('near.bin'), json('sheets.json'), gz('top.bin')]); this.near = new Near(J, b); this.pile = new Pile().ground(tb); this.L = L; this.pts = tex({ w: PW, h: PH, f: gl.RGBA32F, ty: gl.FLOAT, min: gl.NEAREST, mag: gl.NEAREST }); const g = [], ix = []; for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) g.push(i / GX, j / GY); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const a = j * (GX + 1) + i, b = a + GX + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); buf(new Float32Array(g)); attr(0, 2, gl.FLOAT, 0, 0, 0); buf(new Uint16Array(ix), gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); this.nix = ix.length;
     this.ow = 1024; this.oh = 730; this.over = tex({ w: this.ow, h: this.oh, f: gl.RG16F, fm: gl.RG, ty: gl.HALF_FLOAT, mips: true }); this.of = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.of); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.over, 0); this.oz = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.oz); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.ow, this.oh); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.oz); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const [x, y, sx, sy] = this.box; this.topvp = [2 * sx, 0, 0, 0, 0, 2 * sy, 0, 0, 0, 0, -.35, 0, -2 * x * sx - 1, -2 * y * sy - 1, .45, 1]; if (!this.app.Q.has('empty')) { try { this.lay(await json('rest.json')); } catch (e) { console.log('no sheets on the floor yet'); } } return this; }
